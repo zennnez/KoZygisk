@@ -283,8 +283,13 @@ impl ZygoteAbiManager {
             self.zygote_pids.clear();
             self.pending_injections.clear();
             if self.status.daemon_error_info.is_empty() {
-                self.status.daemon_error_info = status_str;
+                self.status.daemon_error_info = status_str.clone();
             }
+            crate::monitor::status::record_evidence(
+                &self.work_dir,
+                "daemon_exit",
+                &format!("daemon{} pid {} exited: {}", self.abi_name, pid, status_str),
+            );
             return true;
         }
         false

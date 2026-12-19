@@ -106,6 +106,15 @@ static bool config_line_present(const char *key, const char *value) {
            strcmp(actual, value) == 0;
 }
 
+int denylist_mode() {
+    char actual[16];
+    if (!read_config_value("denylist_mode", actual, sizeof(actual))) return 0;
+    if (actual[0] >= '0' && actual[0] <= '2' && actual[1] == '\0') {
+        return actual[0] - '0';
+    }
+    return 0;
+}
+
 bool is_anonymous_memory_enabled() {
     if (g_has_config_overrides.load(std::memory_order_acquire)) {
         return g_override_anon_mem.load(std::memory_order_relaxed);

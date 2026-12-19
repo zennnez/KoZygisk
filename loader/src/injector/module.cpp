@@ -535,7 +535,8 @@ void ZygiskContext::app_specialize_pre() {
         info_flags = kozygiskd::GetProcessFlags(uid);
     }
 
-    if ((info_flags & UNMOUNT_MASK) == UNMOUNT_MASK) {
+    const int dl_mode = denylist_mode();
+    if (dl_mode != 2 && (info_flags & UNMOUNT_MASK) == UNMOUNT_MASK) {
         LOGV("[%s] is on the denylist", process);
         flags |= DO_REVERT_UNMOUNT;
     }
@@ -559,7 +560,8 @@ void ZygiskContext::app_specialize_pre() {
 
     // User apps picked in the WebUI never load any module. The daemon only ever sets this
     // flag for regular app uids, so system_server and system apps are not affected.
-    bool excluded = (info_flags & PROCESS_EXCLUDED) == PROCESS_EXCLUDED;
+    bool excluded = (info_flags & PROCESS_EXCLUDED) == PROCESS_EXCLUDED ||
+                    (dl_mode == 1 && (info_flags & PROCESS_ON_DENYLIST) == PROCESS_ON_DENYLIST);
     if (excluded) {
         LOGV("[%s] is on the exclusion list, skip loading modules", process);
     }

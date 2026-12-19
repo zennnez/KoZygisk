@@ -519,13 +519,18 @@ fn send_startup_info(modules: &[Module]) -> Result<()> {
             }
 
             // Scan for Zygisk Next modules (zn_modules.txt)
+            let quarantine = quarantined_modules();
             if let Ok(dir) = fs::read_dir(constants::PATH_MODULES_DIR) {
                 for entry in dir.flatten() {
                     let name = entry.file_name().into_string().unwrap_or_default();
                     let zn_file = entry.path().join("zn_modules.txt");
                     let disabled = entry.path().join("disable");
                     let remove = entry.path().join("remove");
-                    if zn_file.exists() && !disabled.exists() && !remove.exists() {
+                    if zn_file.exists()
+                        && !disabled.exists()
+                        && !remove.exists()
+                        && !module_is_quarantined(&quarantine, &entry.path(), &name)
+                    {
                         let (targets, has_companion) =
                             crate::zn_config::summarize_module_zn_config(&zn_file)
                                 .unwrap_or_default();
@@ -577,6 +582,45 @@ fn get_arch() -> Result<&'static str> {
     }
 }
 
+/// Reads `<TMP_PATH>/quarantine`, which lists module IDs or directory names to keep out of injection.
+fn quarantined_modules() -> std::collections::HashSet<String> {
+    let Some(tmp) = TMP_PATH.get() else {
+        return std::collections::HashSet::new();
+    };
+    fs::read_to_string(format!("{tmp}/quarantine"))
+        .map(|content| {
+            content
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Whether a module directory is quarantined, matching either its directory name or `id=` in `module.prop`.
+fn module_is_quarantined(
+    quarantine: &std::collections::HashSet<String>,
+    dir: &Path,
+    name: &str,
+) -> bool {
+    if quarantine.is_empty() {
+        return false;
+    }
+    if quarantine.contains(name) {
+        return true;
+    }
+    fs::read_to_string(dir.join("module.prop"))
+        .ok()
+        .and_then(|content| {
+            content
+                .lines()
+                .find_map(|line| line.strip_prefix("id=").map(|id| id.trim().to_owned()))
+        })
+        .is_some_and(|id| quarantine.contains(&id))
+}
+
 /// Scans the module directory, loads valid modules, and creates memfds for their libraries.
 fn load_modules() -> Result<Vec<Module>> {
     let arch = get_arch()?;
@@ -599,6 +643,7 @@ fn load_modules() -> Result<Vec<Module>> {
         }
     };
 
+    let quarantine = quarantined_modules();
     for entry in dir.flatten() {
         let name = entry.file_name().into_string().unwrap_or_default();
         let so_path = entry.path().join(format!("zygisk/{arch}.so"));
@@ -606,6 +651,10 @@ fn load_modules() -> Result<Vec<Module>> {
         let remove_flag = entry.path().join("remove");
 
         if !so_path.exists() || disabled_flag.exists() || remove_flag.exists() {
+            continue;
+        }
+        if module_is_quarantined(&quarantine, &entry.path(), &name) {
+            info!("Skipping quarantined module `{}`", name);
             continue;
         }
 
@@ -1455,10 +1504,24 @@ fn scan_zn_modules_for_target(
         process_path,
     );
     let mut seen_libs = std::collections::HashSet::new();
+    let quarantine = quarantined_modules();
+    let modules_root = fs::canonicalize(constants::PATH_MODULES_DIR)
+        .unwrap_or_else(|_| PathBuf::from(constants::PATH_MODULES_DIR));
 
     for spec in specs {
         let canonical_lib = spec.canonical_lib;
         let companion = spec.companion;
+
+        if !quarantine.is_empty()
+            && let Ok(rel) = canonical_lib.strip_prefix(&modules_root)
+            && let Some(mod_comp) = rel.components().next()
+        {
+            let mod_name = mod_comp.as_os_str().to_string_lossy();
+            let mod_dir = modules_root.join(mod_comp);
+            if module_is_quarantined(&quarantine, &mod_dir, &mod_name) {
+                continue;
+            }
+        }
 
         if !is_elf_matching_arch(&canonical_lib) {
             trace!(
