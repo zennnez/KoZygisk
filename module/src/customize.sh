@@ -1,3 +1,8 @@
+# Disable other Zygisk / Zygisk Next implementations
+for mod in zygisksu zygisknextsu yukizygisk onyxzygisk brezygisk kazezygisk; do
+  [ -e "/data/adb/modules/$mod" ] && touch "/data/adb/modules/$mod/disable"
+done
+
 # shellcheck disable=SC2034
 SKIPUNZIP=1
 

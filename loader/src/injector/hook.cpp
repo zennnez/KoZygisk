@@ -152,12 +152,130 @@ private:
 
 }  // namespace
 
+struct StashedArtPage {
+    uintptr_t orig;
+    uintptr_t backup;
+};
+
+static std::vector<StashedArtPage> g_stashed_art_pages;
+static std::vector<uintptr_t> g_hooked_jni_fns;
+
+static void stash_art_page(uintptr_t addr) {
+    const long sz = sysconf(_SC_PAGESIZE);
+    const size_t pagesize = sz > 0 ? static_cast<size_t>(sz) : 4096;
+    const uintptr_t page = addr & ~(pagesize - 1);
+
+    for (const auto &entry : g_stashed_art_pages) {
+        if (entry.orig == page) return;
+    }
+
+    // Reserve in the highest free address below the stack (past stack_guard_gap)
+    // so moving the backup VMA back never leaves a VMA gap.
+    void *backup = MAP_FAILED;
+    struct rlimit stack_limit {};
+    if (getrlimit(RLIMIT_STACK, &stack_limit) == 0 && stack_limit.rlim_cur != RLIM_INFINITY) {
+        const uintptr_t sp_page = reinterpret_cast<uintptr_t>(&stack_limit) & ~(pagesize - 1);
+        const uintptr_t offset = static_cast<uintptr_t>(stack_limit.rlim_cur) + pagesize * 257;
+
+        uintptr_t hint = sp_page > offset ? sp_page - offset : 0;
+        uintptr_t lowest = 0;
+        while (hint > lowest) {
+            void *base = mmap(reinterpret_cast<void *>(hint), pagesize, PROT_NONE,
+                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (base == MAP_FAILED) break;
+
+            if (reinterpret_cast<uintptr_t>(base) == hint) {
+                backup = base;
+                break;
+            }
+
+            if (!lowest) lowest = reinterpret_cast<uintptr_t>(base);
+            munmap(base, pagesize);
+
+            if (hint < pagesize) break;
+            hint -= pagesize;
+        }
+    }
+
+    if (backup == MAP_FAILED) {
+        LOGE("failed to allocate backup page for ART page at %p", reinterpret_cast<void *>(page));
+        return;
+    }
+
+    if (mremap(reinterpret_cast<void *>(page), pagesize, pagesize, MREMAP_FIXED | MREMAP_MAYMOVE,
+               backup) == MAP_FAILED) {
+        PLOGE("mremap ART page %p to backup", reinterpret_cast<void *>(page));
+        munmap(backup, pagesize);
+        return;
+    }
+
+    if (mmap(reinterpret_cast<void *>(page), pagesize, PROT_READ | PROT_WRITE,
+             MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) {
+        PLOGE("mmap anonymous ART page at %p", reinterpret_cast<void *>(page));
+        mremap(backup, pagesize, pagesize, MREMAP_FIXED | MREMAP_MAYMOVE,
+               reinterpret_cast<void *>(page));
+        return;
+    }
+
+    memcpy(reinterpret_cast<void *>(page), backup, pagesize);
+    g_stashed_art_pages.push_back({page, reinterpret_cast<uintptr_t>(backup)});
+}
+
+static void sync_art_pages() {
+    if (g_stashed_art_pages.empty()) return;
+
+    const long sz = sysconf(_SC_PAGESIZE);
+    const size_t pagesize = sz > 0 ? static_cast<size_t>(sz) : 4096;
+
+    for (const auto &entry : g_stashed_art_pages) {
+        for (size_t offset = 0; offset < pagesize; offset += sizeof(uintptr_t)) {
+            const uintptr_t orig_val = *reinterpret_cast<uintptr_t *>(entry.orig + offset);
+            const uintptr_t backup_val = *reinterpret_cast<uintptr_t *>(entry.backup + offset);
+            if (orig_val == backup_val) continue;
+
+            bool is_our_hook = false;
+            for (const uintptr_t fn : g_hooked_jni_fns) {
+                if (orig_val == fn) {
+                    is_our_hook = true;
+                    break;
+                }
+            }
+            if (is_our_hook) continue;
+
+            *reinterpret_cast<uintptr_t *>(entry.backup + offset) = orig_val;
+        }
+    }
+}
+
+static bool restore_art_pages() {
+    if (g_stashed_art_pages.empty()) return true;
+
+    sync_art_pages();
+
+    const long sz = sysconf(_SC_PAGESIZE);
+    const size_t pagesize = sz > 0 ? static_cast<size_t>(sz) : 4096;
+    bool ok = true;
+
+    for (const auto &entry : g_stashed_art_pages) {
+        if (mremap(reinterpret_cast<void *>(entry.backup), pagesize, pagesize,
+                   MREMAP_FIXED | MREMAP_MAYMOVE,
+                   reinterpret_cast<void *>(entry.orig)) == MAP_FAILED) {
+            PLOGE("restore stashed ART page %p", reinterpret_cast<void *>(entry.orig));
+            ok = false;
+        }
+    }
+
+    g_stashed_art_pages.clear();
+    g_hooked_jni_fns.clear();
+    return ok;
+}
 // Skip actual fork and return cached result (including fork failure) if applicable
 DCL_HOOK_FUNC(int, fork) {
     if (g_ctx && g_ctx->fork_attempted) {
         if (g_ctx->pid < 0) errno = g_ctx->fork_errno;
         return g_ctx->pid;
     }
+    sync_art_pages();
     const bool yuki_fork = zn::hook::prepareFork();
     const int pid = old_fork();
     ScopedErrno restore_errno;
@@ -256,6 +374,9 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
         // Only perform unloading on the main thread
 
         g_hook->restore_plt_hook();
+        if (!restore_art_pages()) {
+            g_hook->should_unmap = false;
+        }
         if (!g_hook->linker_trace_cleaned) {
             // Unmapping libkozygisk.so while its soinfo is still linked in the linker's
             // solist leaves a dangling dlpi_phdr pointer, crashing dl_iterate_phdr callers.
@@ -662,6 +783,8 @@ static void hook_jni_methods_impl(JNIEnv *env, const char *clz, JNIMethods metho
             native_method.fnPtr = nullptr;
             continue;
         }
+        stash_art_page(reinterpret_cast<uintptr_t>(artMethod));
+        g_hooked_jni_fns.push_back(reinterpret_cast<uintptr_t>(native_method.fnPtr));
         auto original_method = artMethod->GetData();
         hooks.push_back(native_method);
         pending.push_back(PendingHook{i, original_method});
@@ -766,6 +889,9 @@ bool hook_entry(void *start_addr, size_t block_size) {
     g_hook = new HookContext(start_addr, block_size);
     if (!g_hook->hook_plt()) {
         g_hook->restore_plt_hook();
+        if (!restore_art_pages()) {
+            g_hook->should_unmap = false;
+        }
         delete g_hook;
         g_hook = nullptr;
         return false;
