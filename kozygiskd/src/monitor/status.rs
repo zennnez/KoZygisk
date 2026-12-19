@@ -186,7 +186,7 @@ impl StatusTracker {
         }
         mod_prop_text.push_str("description=[Monitor: ");
         mod_prop_text.push_str(monitor_icon);
-        mod_prop_text.push_str(", NyaZygisk ");
+        mod_prop_text.push_str(", KoZygisk ");
         mod_prop_text.push_str(abi_pretty);
         mod_prop_text.push_str(": ");
         mod_prop_text.push_str(abi_icon);
@@ -323,11 +323,11 @@ mod tests {
 
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\n\
-             name=NyaZygisk\n\
+            "id=kozygisk\n\
+             name=KoZygisk\n\
              version=v2.7\n\
              versionCode=437\n\
-             description=[Monitor: NO, NyaZygisk 64-bit: NO] Zygote injection with ptrace.\n\
+             description=[Monitor: NO, KoZygisk 64-bit: NO] Zygote injection with ptrace.\n\
              updateJson=https://example.com/u.json\n",
         )
         .unwrap();
@@ -350,7 +350,7 @@ mod tests {
 
         let runtime = fs::read_to_string(work.join("module.prop")).unwrap();
         assert!(runtime.contains(
-            "description=[Monitor: OK, NyaZygisk 64-bit: OK] Zygote injection with ptrace.\n"
+            "description=[Monitor: OK, KoZygisk 64-bit: OK] Zygote injection with ptrace.\n"
         ));
         assert!(runtime.contains("monitor_status=agent\n"));
         assert!(runtime.contains("zygote_64_status=injected\n"));
@@ -359,7 +359,7 @@ mod tests {
         // Simulate external installer writing versionCode=500 -> installed module.prop must not be overwritten.
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\nversionCode=500\ndescription=Freshly upgraded\n",
+            "id=kozygisk\nversionCode=500\ndescription=Freshly upgraded\n",
         )
         .unwrap();
         tracker.update(

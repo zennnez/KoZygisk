@@ -38,10 +38,10 @@ pub const MAX_LOG_LEVEL: LevelFilter = LevelFilter::Info;
 /// or hot install invalidates by renaming the live module directory away.
 pub const PATH_MODULES_DIR: &str = "/data/adb/modules";
 
-/// Default runtime work directory (`/data/system_de/nyazygisk` unless overridden at build time).
+/// Default runtime work directory (`/data/system_de/kozygisk` unless overridden at build time).
 pub const DEFAULT_WORK_DIR: &str = match option_env!("WORK_DIRECTORY") {
     Some(v) => v,
-    None => "/data/system_de/nyazygisk",
+    None => "/data/system_de/kozygisk",
 };
 
 /// Control socket filename inside the work directory (`<work_dir>/init_monitor`).
@@ -54,7 +54,7 @@ pub const BRIDGE_LIB_NAME: &str = "libsys_bridge.so";
 /// Dynamic `zn_modules.txt` target file read by `libsys_bridge.so` (`<work_dir>/init_targets`).
 pub const INIT_TARGETS_FILE_NAME: &str = "init_targets";
 
-/// Exit codes returned by `zygisk-ptrace{64,32} trace ...`.
+/// Exit codes returned by `kozygisk-ptrace{64,32} trace ...`.
 pub const TRACE_OK: i32 = 0;
 #[allow(dead_code)]
 pub const TRACE_FAILED: i32 = 1;

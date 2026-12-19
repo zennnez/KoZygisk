@@ -5,7 +5,7 @@
     clippy::panic
 )]
 
-//! Shared `zn_modules.txt` parser and target matcher used by both `zygiskd` and `monitor`.
+//! Shared `zn_modules.txt` parser and target matcher used by both `kozygiskd` and `monitor`.
 
 use std::fs;
 use std::path::{Path, PathBuf};

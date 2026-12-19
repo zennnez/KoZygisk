@@ -114,11 +114,11 @@ bool ZygiskModule::valid() const {
     }
 }
 
-/* Zygisksu changed: Use own zygiskd */
-int ZygiskModule::connectCompanion() const { return zygiskd::ConnectCompanion(id); }
+/* Zygisksu changed: Use own kozygiskd */
+int ZygiskModule::connectCompanion() const { return kozygiskd::ConnectCompanion(id); }
 
-/* Zygisksu changed: Use own zygiskd */
-int ZygiskModule::getModuleDir() const { return zygiskd::GetModuleDir(id); }
+/* Zygisksu changed: Use own kozygiskd */
+int ZygiskModule::getModuleDir() const { return kozygiskd::GetModuleDir(id); }
 
 void ZygiskModule::setOption(zygisk::Option opt) {
     if (g_ctx == nullptr) return;
@@ -415,7 +415,7 @@ void ZygiskContext::fork_post() {
 
 /* Zygisksu changed: Load module fds */
 void ZygiskContext::run_modules_pre() {
-    auto ms = zygiskd::ReadModules();
+    auto ms = kozygiskd::ReadModules();
     auto size = ms.size();
     for (size_t i = 0; i < size; i++) {
         auto &m = ms[i];
@@ -523,16 +523,16 @@ void ZygiskContext::app_specialize_pre() {
         }
     }
 
-    bool skip_zygiskd = false;
+    bool skip_kozygiskd = false;
     if (is_isolated_aid && uid == static_cast<uid_t>(args.app->uid)) {
-        UniqueFd fd = zygiskd::Connect(1);
+        UniqueFd fd = kozygiskd::Connect(1);
         if (fd == -1) {
-            skip_zygiskd = true;
+            skip_kozygiskd = true;
         }
     }
 
-    if (!skip_zygiskd && (info_flags == 0 || uid != static_cast<uid_t>(args.app->uid))) {
-        info_flags = zygiskd::GetProcessFlags(uid);
+    if (!skip_kozygiskd && (info_flags == 0 || uid != static_cast<uid_t>(args.app->uid))) {
+        info_flags = kozygiskd::GetProcessFlags(uid);
     }
 
     if ((info_flags & UNMOUNT_MASK) == UNMOUNT_MASK) {
@@ -565,7 +565,7 @@ void ZygiskContext::app_specialize_pre() {
     }
 
     flags |= APP_SPECIALIZE;
-    if (!skip_zygiskd && !excluded) run_modules_pre();
+    if (!skip_kozygiskd && !excluded) run_modules_pre();
 }
 
 void ZygiskContext::app_specialize_post() {
@@ -582,7 +582,7 @@ void ZygiskContext::app_specialize_post() {
 
 void ZygiskContext::server_specialize_pre() {
     run_modules_pre();
-    zygiskd::SystemServerStarted();
+    kozygiskd::SystemServerStarted();
 }
 
 void ZygiskContext::server_specialize_post() { run_modules_post(); }
@@ -596,10 +596,10 @@ void ZygiskContext::nativeSpecializeAppProcess_pre() {
     g_hook->anonymous_memory_enabled = is_anonymous_memory_enabled();
     zn::initHookEngine();
     if (!g_hook->mount_ns_cached) {
-        // Cache from parent zygote rather than self so zygiskd never reads this
+        // Cache from parent zygote rather than self so kozygiskd never reads this
         // app process's /proc/<pid>/mountinfo (which would advance its inode ctime).
         pid_t ppid = getppid();
-        if (ppid > 1 && zygiskd::CacheMountNamespace(ppid)) {
+        if (ppid > 1 && kozygiskd::CacheMountNamespace(ppid)) {
             g_hook->mount_ns_cached = true;
         }
     }
@@ -610,7 +610,7 @@ void ZygiskContext::nativeSpecializeAppProcess_pre() {
 
 void ZygiskContext::nativeSpecializeAppProcess_post() {
     LOGV("post specialize [%s]", process);
-    zygiskd::UnmapSharedMemory();
+    kozygiskd::UnmapSharedMemory();
     app_specialize_post();
 }
 
@@ -633,14 +633,14 @@ void ZygiskContext::nativeForkSystemServer_pre() {
         }
     }
 
-    if (!g_hook->mount_ns_cached && zygiskd::CacheMountNamespace(getpid())) {
+    if (!g_hook->mount_ns_cached && kozygiskd::CacheMountNamespace(getpid())) {
         g_hook->mount_ns_cached = true;
     }
 
     fork_pre();
     if (is_child()) {
         if (!g_hook->mount_ns_cached) {
-            zygiskd::CacheMountNamespace(getpid());
+            kozygiskd::CacheMountNamespace(getpid());
         }
         server_specialize_pre();
     }
@@ -650,7 +650,7 @@ void ZygiskContext::nativeForkSystemServer_pre() {
 void ZygiskContext::nativeForkSystemServer_post() {
     if (is_child()) {
         LOGV("post forkSystemServer");
-        zygiskd::UnmapSharedMemory();
+        kozygiskd::UnmapSharedMemory();
         server_specialize_post();
     }
     fork_post();
@@ -761,12 +761,12 @@ void ZygiskContext::nativeForkAndSpecialize_pre() {
     g_hook->anonymous_memory_enabled = is_anonymous_memory_enabled();
     flags |= APP_FORK_AND_SPECIALIZE;
 
-    if (!g_hook->mount_ns_cached && zygiskd::CacheMountNamespace(getpid())) {
+    if (!g_hook->mount_ns_cached && kozygiskd::CacheMountNamespace(getpid())) {
         g_hook->mount_ns_cached = true;
     }
 
     if (g_hook->zygote_unmounted_times < 5 && g_hook->zygote_traces.size() == 0) {
-        info_flags = zygiskd::GetProcessFlags(args.app->uid);
+        info_flags = kozygiskd::GetProcessFlags(args.app->uid);
 
         g_hook->zygote_traces = check_zygote_traces(info_flags, g_hook->zygote_unmounted_times);
 
@@ -800,7 +800,7 @@ void ZygiskContext::nativeForkAndSpecialize_pre() {
 void ZygiskContext::nativeForkAndSpecialize_post() {
     if (is_child()) {
         LOGV("post forkAndSpecialize [%s]", process);
-        zygiskd::UnmapSharedMemory();
+        kozygiskd::UnmapSharedMemory();
         app_specialize_post();
     }
     fork_post();
@@ -808,11 +808,11 @@ void ZygiskContext::nativeForkAndSpecialize_post() {
 
 // -----------------------------------------------------------------
 
-bool ZygiskContext::update_mount_namespace(zygiskd::MountNamespace namespace_type) {
-    const char *type_str = (namespace_type == zygiskd::MountNamespace::Clean ? "Clean" : "Root");
+bool ZygiskContext::update_mount_namespace(kozygiskd::MountNamespace namespace_type) {
+    const char *type_str = (namespace_type == kozygiskd::MountNamespace::Clean ? "Clean" : "Root");
     LOGV("updating mount namespace to type %s", type_str);
 
-    int ns_fd = zygiskd::UpdateMountNamespace(namespace_type);
+    int ns_fd = kozygiskd::UpdateMountNamespace(namespace_type);
 
     // Check for failure (Not cached or error)
     if (ns_fd < 0) {

@@ -24,12 +24,12 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode) {
             zn::loadModulesFromBootstrapFd(boot_fd);
             close(boot_fd);
         }
-        clean_linker_trace("libzygisk.so", 1, 0, true);
+        clean_linker_trace("libkozygisk.so", 1, 0, true);
         clean_libc_trace();
         if (is_anonymous_memory_enabled()) {
             modloader::WithImagesLocked(
                 [](void*) {
-                    spoof_virtual_maps("libzygisk.so", /*private_only=*/true,
+                    spoof_virtual_maps("libkozygisk.so", /*private_only=*/true,
                                        /*clear_write_permission=*/false);
                 },
                 nullptr);
@@ -37,7 +37,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode) {
         return zn::hasResidentState() ? 1 : 0;
     }
 
-    zygiskd::Init(path);
+    kozygiskd::Init(path);
     zn::initHookEngine();
 
     if (zn::isHyosSpawner()) {
@@ -45,12 +45,12 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode) {
         zn::initHyosRuntime();
         // The daemon may have been spawned moments ago for this very process.
         zn::loadAllModules(5);
-        clean_linker_trace(zygiskd::GetTmpPath().data(), 1, 0, true);
+        clean_linker_trace(kozygiskd::GetTmpPath().data(), 1, 0, true);
         clean_libc_trace();
         if (is_anonymous_memory_enabled()) {
             modloader::WithImagesLocked(
                 [](void*) {
-                    spoof_virtual_maps("libzygisk.so", /*private_only=*/true,
+                    spoof_virtual_maps("libkozygisk.so", /*private_only=*/true,
                                        /*clear_write_permission=*/false);
                 },
                 nullptr);
@@ -58,7 +58,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode) {
         return 1;
     }
 
-    if (!zygiskd::PingHeartbeat()) {
+    if (!kozygiskd::PingHeartbeat()) {
         LOGE("zygisk daemon is not running");
         return 0;
     }
@@ -78,7 +78,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode) {
         // was already running is past that point, so drive them here.
         if (!trigger_zygote_hooks()) return 0;
         if (g_hook != nullptr && !g_hook->mount_ns_cached &&
-            zygiskd::CacheMountNamespace(getpid())) {
+            kozygiskd::CacheMountNamespace(getpid())) {
             g_hook->mount_ns_cached = true;
         }
         return 1;

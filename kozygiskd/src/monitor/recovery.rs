@@ -241,7 +241,7 @@ impl MissedZygoteWatch {
 /// Splits the Zygotes that are already running when the init bridge becomes ready.
 ///
 /// A Zygote whose kernel start time is newer than this monitor's own start time appeared while
-/// NyaZygisk was already running, so `libsys_bridge.so` was supposed to report its `exec` and did
+/// KoZygisk was already running, so `libsys_bridge.so` was supposed to report its `exec` and did
 /// not: it is a missed spawn, and the watch must keep the ptrace fallback available for it.
 /// Older Zygotes were running before the monitor existed (hot install, late load, soft reboot) and
 /// can only ever be reached by a live attach.

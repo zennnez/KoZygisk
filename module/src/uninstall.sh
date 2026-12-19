@@ -3,3 +3,5 @@
 export TMP_PATH="@WORK_DIRECTORY@"
 
 [ -n "$TMP_PATH" ] && rm -rf -- "$TMP_PATH"
+rm -rf /data/adb/kozygisk
+rm -rf /data/adb/nyazygisk

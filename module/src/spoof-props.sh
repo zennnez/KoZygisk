@@ -21,7 +21,7 @@ elif [ -x /data/adb/magisk/magisk ]; then
   run_resetprop_get() { /data/adb/magisk/magisk resetprop "$1" 2>/dev/null; }
   run_resetprop_n() { /data/adb/magisk/magisk resetprop -n "$1" "$2"; }
 else
-  log -p w -t "zygisk-sh" "spoof-props: resetprop not found, skipping ($STAGE)"
+  log -p w -t "kozygisk-sh" "spoof-props: resetprop not found, skipping ($STAGE)"
   exit 0
 fi
 

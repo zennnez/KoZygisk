@@ -144,7 +144,7 @@ void* run_system_server_hooks(void*) {
 
     // The daemon hands Clean and Root namespace snapshots to specializing apps, and takes
     // them from system_server before any module's preServerSpecialize mutates mounts.
-    zygiskd::CacheMountNamespace(getpid());
+    kozygiskd::CacheMountNamespace(getpid());
 
     // 4. Trigger the Zygisk API lifecycle
     LOGV("triggering server_specialize_pre");
@@ -154,7 +154,7 @@ void* run_system_server_hooks(void*) {
     LOGV("triggering server_specialize_post");
     ctx.server_specialize_post();
 
-    clean_linker_trace(zygiskd::GetTmpPath().data(), 1, 0, true);
+    clean_linker_trace(kozygiskd::GetTmpPath().data(), 1, 0, true);
 
     // 5. Clean up the local JNI reference to prevent memory leaks in the ART
     if (gids) {

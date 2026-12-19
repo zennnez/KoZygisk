@@ -131,18 +131,18 @@ int api_connectCompanion(void* handle) {
         return -1;
     }
     if (h->companion_broker_fd >= 0) {
-        int fd = zygiskd::ConnectZnCompanionViaBroker(h->companion_broker_fd);
+        int fd = kozygiskd::ConnectZnCompanionViaBroker(h->companion_broker_fd);
         if (fd >= 0) return fd;
         // Specialized app children cannot connect to cp64.sock (blocked by both
         // SEPolicy and 0550 workdir DAC), so fail closed without noisy AVC denials.
         if (hyosInChild()) return -1;
     }
-    // TraceMode::ZN_OTHER never calls zygiskd::Init(path), so GetTmpPath() is empty
+    // TraceMode::ZN_OTHER never calls kozygiskd::Init(path), so GetTmpPath() is empty
     // and direct cp64.sock fallback would attempt to connect to "/cp64.sock".
-    if (zygiskd::GetTmpPath().empty()) {
+    if (kozygiskd::GetTmpPath().empty()) {
         return -1;
     }
-    return zygiskd::ConnectZnCompanion(h->lib_path);
+    return kozygiskd::ConnectZnCompanion(h->lib_path);
 }
 
 // Route HYOS fallback inline hooks through the chain manager so ZN modules
@@ -285,7 +285,7 @@ void hyosDeliverAppSpecialized(const char* pkg_name, const char* se_info) {
     if (g_hyos_anon_mem) {
         modloader::WithImagesLocked(
             [](void*) {
-                spoof_virtual_maps("libzygisk.so", /*private_only=*/true,
+                spoof_virtual_maps("libkozygisk.so", /*private_only=*/true,
                                    /*clear_write_permission=*/false);
                 spoof_module_maps(/*clear_write_permission=*/true);
             },

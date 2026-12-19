@@ -17,7 +17,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
-const DEFAULT_WORK_DIR: &str = "/data/system_de/nyazygisk";
+const DEFAULT_WORK_DIR: &str = "/data/system_de/kozygisk";
 pub const CONFIG_FILE_NAME: &str = "config.prop";
 pub const PACKAGES_LIST_DIR: &str = "/data/system";
 pub const PACKAGES_LIST_FILE_NAME: &str = "packages.list";

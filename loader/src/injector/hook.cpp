@@ -157,17 +157,17 @@ DCL_HOOK_FUNC(static int, unshare, int flags) {
         bool should_unmount = !(g_ctx->info_flags & (PROCESS_IS_MANAGER | PROCESS_GRANTED_ROOT)) &&
                               (g_ctx->flags & DO_REVERT_UNMOUNT);
         if (!should_unmount && g_hook->zygote_unmounted_times > 0) {
-            ZygiskContext::update_mount_namespace(zygiskd::MountNamespace::Root);
+            ZygiskContext::update_mount_namespace(kozygiskd::MountNamespace::Root);
         }
         if (should_unmount) {
             // Always switch to the daemon's cached Clean namespace BEFORE old_unshare():
-            // 1. zygiskd keeps Clean refreshed on-demand whenever PID 1 gains late root/module
+            // 1. kozygiskd keeps Clean refreshed on-demand whenever PID 1 gains late root/module
             //    mounts (e.g. LSPosed dex2oat wrappers or overlays that aborted zygote unmount),
             //    so relying on zygote's bounded scan rounds is no longer needed.
             // 2. Performing setns() before old_unshare(CLONE_NEWNS) lets copy_mnt_ns() assign
             //    fresh, contiguous Mount IDs with zero post-unshare umount2() gaps and without
             //    ever touching /proc/self/mountinfo in the app child.
-            if (!ZygiskContext::update_mount_namespace(zygiskd::MountNamespace::Clean)) {
+            if (!ZygiskContext::update_mount_namespace(kozygiskd::MountNamespace::Clean)) {
                 // Emergency fallback when the daemon's Clean namespace is unavailable:
                 // detach leftover mounts in the child's private namespace after unshare().
                 fallback_clean_after_unshare = true;
@@ -230,18 +230,18 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
 
         g_hook->restore_plt_hook();
         if (!g_hook->linker_trace_cleaned) {
-            // Unmapping libzygisk.so while its soinfo is still linked in the linker's
+            // Unmapping libkozygisk.so while its soinfo is still linked in the linker's
             // solist leaves a dangling dlpi_phdr pointer, crashing dl_iterate_phdr callers.
-            LOGW("keep libzygisk.so mapped: solist entry was not dropped");
+            LOGW("keep libkozygisk.so mapped: solist entry was not dropped");
             g_hook->should_unmap = false;
         } else if (modloader::HasLoadedImages() || zn::hasResidentState()) {
             // Surviving custom-linker modules bind dl_iterate_phdr / dladdr / dlsym /
-            // dlclose through their GOT to interpose.cpp inside libzygisk.so, and ZN
-            // modules / ByteHook trampolines retain function pointers into libzygisk.so.
+            // dlclose through their GOT to interpose.cpp inside libkozygisk.so, and ZN
+            // modules / ByteHook trampolines retain function pointers into libkozygisk.so.
             // Conversely, Denylist / Excluded apps (with no pre-fork ZN modules) keep
             // both predicates false and fall through to the musttail munmap() below
             // with zero residual VMAs and zero StubPool slabs.
-            LOGV("keep libzygisk.so mapped: custom-linker or ZN/ByteHook state still resident");
+            LOGV("keep libkozygisk.so mapped: custom-linker or ZN/ByteHook state still resident");
             g_hook->should_unmap = false;
         }
         if (g_hook->should_spoof_maps && g_hook->anonymous_memory_enabled) {
@@ -249,12 +249,12 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
         }
         if (!g_hook->should_unmap && g_hook->anonymous_memory_enabled) {
             // Anonymize our own mappings regardless of should_spoof_maps: we stay
-            // resident, so the libzygisk.so path would otherwise remain in maps.
+            // resident, so the libkozygisk.so path would otherwise remain in maps.
             // Hold the image lock so resident modules cannot write our .data
             // (g_images) mid copy-and-mremap. Our .data/.bss must stay writable.
             modloader::WithImagesLocked(
                 [](void *) {
-                    spoof_virtual_maps("libzygisk.so", /*private_only=*/true,
+                    spoof_virtual_maps("libkozygisk.so", /*private_only=*/true,
                                        /*clear_write_permission=*/false);
                 },
                 nullptr);
@@ -268,7 +268,7 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
             // Because both `pthread_attr_setstacksize` and `munmap` have the same function
             // signature, we can use `musttail` to let the compiler reuse our stack frame and thus
             // `munmap` will directly return to the caller of `pthread_attr_setstacksize`.
-            LOGV("unmap libzygisk.so loaded at %p with size %zu", start_addr, block_size);
+            LOGV("unmap libkozygisk.so loaded at %p with size %zu", start_addr, block_size);
             [[clang::musttail]] return munmap(start_addr, block_size);
         }
         delete g_hook;
@@ -613,10 +613,10 @@ bool hook_entry(void *start_addr, size_t block_size) {
 
     uintptr_t reserved_base = 0;
     size_t reserved_size = 0;
-    g_hook->linker_trace_cleaned = clean_linker_trace(zygiskd::GetTmpPath().data(), 1, 0, true,
+    g_hook->linker_trace_cleaned = clean_linker_trace(kozygiskd::GetTmpPath().data(), 1, 0, true,
                                                       &reserved_base, &reserved_size);
     if (!g_hook->linker_trace_cleaned) {
-        LOGE("failed to drop libzygisk.so from linker solist; keeping mapping to prevent "
+        LOGE("failed to drop libkozygisk.so from linker solist; keeping mapping to prevent "
              "dl_iterate_phdr crashes");
     }
 

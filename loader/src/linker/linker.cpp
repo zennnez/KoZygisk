@@ -93,8 +93,8 @@ bool PreadFull(int fd, void *dst, size_t len, off_t off) {
 }
 
 // Heap-allocated registry of images we loaded. Keeping the mutex and vector on
-// the heap (rather than inside libzygisk.so's .data/.bss VMA) ensures that
-// anonymizing resident libzygisk.so via copy+mremap never tears FUTEX_PRIVATE
+// the heap (rather than inside libkozygisk.so's .data/.bss VMA) ensures that
+// anonymizing resident libkozygisk.so via copy+mremap never tears FUTEX_PRIVATE
 // waiter bits or replaces the physical page backing a contended futex.
 struct ImageRegistry {
     std::mutex lock;

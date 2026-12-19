@@ -28,7 +28,7 @@ bool Dlclose(void *handle);
 bool IsCustom(void *handle);
 
 // Whether any module loaded by the custom linker is still resident in this
-// process. While true, libzygisk.so must stay mapped because the module's GOT
+// process. While true, libkozygisk.so must stay mapped because the module's GOT
 // binds dl_iterate_phdr / dladdr / dlsym / dlclose to our interpose table.
 bool HasLoadedImages();
 

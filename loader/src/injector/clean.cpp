@@ -36,7 +36,7 @@
 #ifdef WORK_DIRECTORY
 constexpr const char *kConfigPath = NYAZYGISK_STR(WORK_DIRECTORY) "/config.prop";
 #else
-constexpr const char *kConfigPath = "/data/system_de/nyazygisk/config.prop";
+constexpr const char *kConfigPath = "/data/system_de/kozygisk/config.prop";
 #endif
 
 void clean_libc_trace() {

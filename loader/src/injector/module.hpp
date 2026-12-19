@@ -319,7 +319,7 @@ struct ZygiskContext {
 
     bool plt_hook_commit();
 
-    static bool update_mount_namespace(zygiskd::MountNamespace namespace_type);
+    static bool update_mount_namespace(kozygiskd::MountNamespace namespace_type);
 
     /// Fallback cleanup that drops remaining root/module mounts inside this child's newly
     /// unshared namespace when the daemon's cached `Clean` mount namespace is unavailable.

@@ -151,7 +151,7 @@ pub fn send_rearm_command(work_dir: &Path, quiet: bool) -> Option<RearmResult> {
             }
         };
 
-        let local_name = format!("nyazygisk_ctl_{}_{}", std::process::id(), attempt);
+        let local_name = format!("kozygisk_ctl_{}_{}", std::process::id(), attempt);
         let local_addr = match SocketAddrUnix::new_abstract_name(local_name.as_bytes()) {
             Ok(a) => a,
             Err(e) => {
@@ -271,7 +271,7 @@ pub fn handle_ctl(work_dir: &Path, action: Option<&str>) -> i32 {
 pub fn handle_status(work_dir: &Path) -> i32 {
     let prop_path = work_dir.join("module.prop");
     let Ok(content) = fs::read_to_string(&prop_path) else {
-        println!("NyaZygisk: not running (missing {})", prop_path.display());
+        println!("KoZygisk: not running (missing {})", prop_path.display());
         return 1;
     };
 

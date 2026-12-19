@@ -19,7 +19,7 @@ pub fn strip_deleted_suffix(raw: &str) -> &str {
     raw.strip_suffix(" (deleted)").unwrap_or(raw)
 }
 
-/// Resolves the module directory (`$MODDIR`) from `/proc/self/exe` (`$MODDIR/bin/zygiskd{64,32}`).
+/// Resolves the module directory (`$MODDIR`) from `/proc/self/exe` (`$MODDIR/bin/kozygiskd{64,32}`).
 pub fn resolve_module_dir() -> PathBuf {
     let Ok(exe) = fs::read_link("/proc/self/exe") else {
         log::error!("failed to readlink /proc/self/exe");
@@ -475,7 +475,7 @@ const fn ptrace_event_name(event: i32) -> &'static str {
 }
 
 /// Clears the process signal mask in a forked child before `exec` so blocked `SIGCHLD`
-/// from `monitor`'s `signalfd` never leaks into `zygiskd`, companions, or tracers.
+/// from `monitor`'s `signalfd` never leaks into `kozygiskd`, companions, or tracers.
 ///
 /// # Safety
 /// Async-signal-safe; intended to be called inside `CommandExt::pre_exec` or post-`fork` child.
@@ -488,7 +488,7 @@ pub unsafe fn clear_sigmask_in_child() {
     }
 }
 
-/// Spawns `zygiskd{64,32} --workdir <work_dir>` as a direct child of `monitor`, clearing its
+/// Spawns `kozygiskd{64,32} --workdir <work_dir>` as a direct child of `monitor`, clearing its
 /// signal mask and binding `PR_SET_PDEATHSIG(SIGKILL)` with a race-free `getppid() != monitor_pid`
 /// check. Does NOT wait on the child; central `waitpid(-1, __WALL)` owns reaping.
 pub fn spawn_daemon_process(daemon_path: &Path, work_dir: &Path) -> io::Result<i32> {
@@ -512,7 +512,7 @@ pub fn spawn_daemon_process(daemon_path: &Path, work_dir: &Path) -> io::Result<i
     Ok(pid)
 }
 
-/// Spawns single-shot `zygisk-ptrace{64,32} trace <pid> [mode_flag]` as a direct child of
+/// Spawns single-shot `kozygisk-ptrace{64,32} trace <pid> [mode_flag]` as a direct child of
 /// `monitor`. Clears the inherited `SIGCHLD` mask, and deliberately does NOT set `PDEATHSIG`
 /// so a dying monitor never kills an active injector while its tracee is parked in `SIGSTOP`.
 pub fn spawn_tracer_process(
@@ -568,8 +568,8 @@ mod tests {
         assert!(!get_clean_program(me).is_empty());
         assert!(read_cmdline_opt(me).is_some());
         assert_eq!(
-            strip_deleted_suffix("/data/adb/modules/zygisksu/bin/zygiskd64 (deleted)"),
-            "/data/adb/modules/zygisksu/bin/zygiskd64"
+            strip_deleted_suffix("/data/adb/modules/kozygisk/bin/kozygiskd64 (deleted)"),
+            "/data/adb/modules/kozygisk/bin/kozygiskd64"
         );
     }
 

@@ -22,35 +22,35 @@ target_include_directories(modlinker PRIVATE include linker)
 target_link_libraries(modlinker log)
 
 aux_source_directory(injector INJECTOR_SRC_LIST)
-add_library(zygisk SHARED ${INJECTOR_SRC_LIST})
-target_compile_options(zygisk PRIVATE -Wno-invalid-offsetof -Wno-unused-private-field)
-target_include_directories(zygisk PRIVATE include external/lzma linker)
-target_link_libraries(zygisk log common modlinker lsplt_static lzma)
+add_library(kozygisk SHARED ${INJECTOR_SRC_LIST})
+target_compile_options(kozygisk PRIVATE -Wno-invalid-offsetof -Wno-unused-private-field)
+target_include_directories(kozygisk PRIVATE include external/lzma linker)
+target_link_libraries(kozygisk log common modlinker lsplt_static lzma)
 if(NOT ANDROID_ABI STREQUAL "riscv64")
-    target_include_directories(zygisk PRIVATE external/dobby/include external/bhook/bytehook/src/main/cpp/include)
-    target_link_libraries(zygisk dobby bytehook_static yukiplt_static)
+    target_include_directories(kozygisk PRIVATE external/dobby/include external/bhook/bytehook/src/main/cpp/include)
+    target_link_libraries(kozygisk dobby bytehook_static yukiplt_static)
 else()
-    target_include_directories(zygisk PRIVATE external/rv64hook/compat)
-    target_link_libraries(zygisk rv64hook-static)
+    target_include_directories(kozygisk PRIVATE external/rv64hook/compat)
+    target_link_libraries(kozygisk rv64hook-static)
 endif()
 
-add_executable(libzygisk_ptrace.so
+add_executable(libkozygisk_ptrace.so
     ptracer/main.cpp
     ptracer/ptracer.cpp
     ptracer/utils.cpp
 )
-target_include_directories(libzygisk_ptrace.so PRIVATE include)
-target_link_libraries(libzygisk_ptrace.so log common)
+target_include_directories(libkozygisk_ptrace.so PRIVATE include)
+target_link_libraries(libkozygisk_ptrace.so log common)
 # Keep both hash formats for compatibility with Android 17's linker.
-target_link_options(libzygisk_ptrace.so PRIVATE "-Wl,--hash-style=both")
+target_link_options(libkozygisk_ptrace.so PRIVATE "-Wl,--hash-style=both")
 
 # Android 15+ devices may use 16 KiB base pages. Align every 64-bit ELF
 # segment to that boundary; otherwise an RX/RW segment transition can share a
 # kernel page and turn valid text into non-executable memory at runtime.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(NYA_16K_LINK_OPTIONS "-Wl,-z,max-page-size=16384")
-    target_link_options(zygisk PRIVATE ${NYA_16K_LINK_OPTIONS})
-    target_link_options(libzygisk_ptrace.so PRIVATE ${NYA_16K_LINK_OPTIONS})
+    target_link_options(kozygisk PRIVATE ${NYA_16K_LINK_OPTIONS})
+    target_link_options(libkozygisk_ptrace.so PRIVATE ${NYA_16K_LINK_OPTIONS})
 else()
     set(NYA_16K_LINK_OPTIONS "")
 endif()

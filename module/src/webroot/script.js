@@ -1,16 +1,16 @@
-const PROP_PATH = "/data/system_de/nyazygisk/module.prop";
-const CONFIG_PATH = "/data/system_de/nyazygisk/config.prop";
-const CONFIG_DIR = "/data/system_de/nyazygisk";
+const PROP_PATH = "/data/system_de/kozygisk/module.prop";
+const CONFIG_PATH = "/data/system_de/kozygisk/config.prop";
+const CONFIG_DIR = "/data/system_de/kozygisk";
 const PACKAGES_LIST_PATH = "/data/system/packages.list";
 const MODULE_MARKER = "@@NZMOD@@ ";
-const LANG_STORAGE_KEY = "nyazygisk.lang";
-const PENDING_STORAGE_KEY = "nyazygisk.pending_restart";
+const LANG_STORAGE_KEY = "kozygisk.lang";
+const PENDING_STORAGE_KEY = "kozygisk.pending_restart";
 const GOOD_STATUSES = new Set(["running", "injected", "tracing", "agent"]);
 const BAD_STATUSES = new Set(["stopped", "exited", "crashed", "not_injected"]);
 const PACKAGE_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
 const ALLOWED_EXTERNAL_URLS = new Set([
-  "https://t.me/nyazygisk",
-  "https://github.com/HSSkyBoy/NyaZygisk",
+  "https://t.me/kozygisk",
+  "https://github.com/zennnez/KoZygisk",
 ]);
 
 const I18N = {
@@ -594,7 +594,7 @@ function buildDiagnosticSummary() {
   const abiSuffix = zygote.rawAbi || daemon.rawAbi || "";
 
   const lines = [
-    "### NyaZygisk Diagnostics",
+    "### KoZygisk Diagnostics",
     `- Version: ${data.version || "unknown"}${data.versionCode ? ` (${data.versionCode})` : ""}`,
     `- Root: ${rootText}`,
   ];
@@ -1097,7 +1097,7 @@ function renderOverview() {
   $("v-abi").textContent = data.device_abi || "-";
   $("v-subtitle").textContent = [data.version, rootText !== "-" ? rootText : ""]
     .filter(Boolean).join(" · ") || "-";
-  $("v-about-version").textContent = data.version ? `NyaZygisk ${data.version}` : "NyaZygisk";
+  $("v-about-version").textContent = data.version ? `KoZygisk ${data.version}` : "KoZygisk";
 
   const monitor = normalizeStatus(data.monitor_status);
   const zygote = getAbiStatus(data, "zygote");
@@ -1119,7 +1119,7 @@ function renderFailure() {
   renderStatus("v-daemon", "unknown");
   renderHero("unknown", "unknown", "");
   $("v-subtitle").textContent = "-";
-  $("v-about-version").textContent = "NyaZygisk";
+  $("v-about-version").textContent = "KoZygisk";
   $("v-root").textContent = "-";
   $("v-rom").textContent = "-";
   $("t-rom").hidden = true;

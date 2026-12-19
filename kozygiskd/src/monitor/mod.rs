@@ -5,7 +5,7 @@
     clippy::panic
 )]
 
-//! Single-threaded `init` lifecycle monitor (`zygiskd monitor`).
+//! Single-threaded `init` lifecycle monitor (`kozygiskd monitor`).
 
 pub mod abi;
 pub mod init_bridge;
@@ -69,7 +69,7 @@ const TOKEN_PIDFD_BASE: u64 = 1u64 << 32;
 /// can still catch the zygote at its exec. The stage only waits 5s for the control socket and then
 /// lets init continue: a bridge still resolving remote symbols at that point would arm *after*
 /// zygote-start, lose the pre-exec event, and leave every Zygote on that boot uninjected
-/// (`[Monitor: OK, NyaZygisk ...: NO]`, as reported on slower ROMs). 4s keeps the decision inside
+/// (`[Monitor: OK, KoZygisk ...: NO]`, as reported on slower ROMs). 4s keeps the decision inside
 /// that window, so a slow bridge is replaced by the ptrace backend — i.e. the v2.6 behaviour —
 /// instead of arming too late.
 const BOOTSTRAP_DEADLINE: Duration = Duration::from_secs(4);
@@ -104,11 +104,11 @@ const fn token_to_pidfd_pid(token: u64) -> Option<i32> {
     }
 }
 
-/// Entry point for `zygiskd [--workdir <dir>] monitor`.
+/// Entry point for `kozygiskd [--workdir <dir>] monitor`.
 /// Must run on the main thread with zero background threads spawned.
 pub fn run_monitor(work_dir: &Path) -> i32 {
     println!("starting monitor mode...");
-    log::info!("NyaZygisk {}", ZKSU_VERSION);
+    log::info!("KoZygisk {}", ZKSU_VERSION);
 
     // Fast non-destructive pre-check before touching `module.prop`, while `init_monitor.lock`
     // serializes concurrent monitor startups.
@@ -454,7 +454,7 @@ impl AppMonitor {
     ) -> bool {
         // Closing `init_event_fd` makes any resident `libsys_bridge.so` in PID 1 immediately hit
         // `ECONNREFUSED` on `sendto(MSG_DONTWAIT)` and act as a non-blocking pass-through, so we
-        // can safely fall back to `PTRACE_SEIZE` on PID 1 instead of leaving NyaZygisk dead.
+        // can safely fall back to `PTRACE_SEIZE` on PID 1 instead of leaving KoZygisk dead.
         self.close_init_event_receiver();
         if !allow_mapped_fallback && has_library_mapped(1, BRIDGE_LIB_NAME) {
             log::warn!(
@@ -479,7 +479,7 @@ impl AppMonitor {
         }
         // A Zygote that is already running when the ptrace backend takes over will never pass
         // through the fork/exec path, so without this it stays bare for the whole boot and the
-        // status keeps reading `Monitor: tracing, NyaZygisk: NO`. Enable the bounded live-attach
+        // status keeps reading `Monitor: tracing, KoZygisk: NO`. Enable the bounded live-attach
         // recovery for it instead of relying on the (Agent-only) missed-spawn watch.
         if attempted_agent && !self.abi.recovery_candidates().is_empty() {
             self.schedule_fallback_recovery();
@@ -754,7 +754,7 @@ impl AppMonitor {
             return;
         }
 
-        // Role 3: ABI `zygiskd` daemon exit.
+        // Role 3: ABI `kozygiskd` daemon exit.
         if self.abi.handle_daemon_exit_if_match(pid, status) {
             self.sync_status();
             return;
