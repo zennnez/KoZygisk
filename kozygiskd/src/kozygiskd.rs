@@ -519,7 +519,7 @@ fn send_startup_info(modules: &[Module]) -> Result<()> {
             }
 
             // Scan for Zygisk Next modules (zn_modules.txt)
-            if let Ok(dir) = fs::read_dir(constants::PATH_MODULES_DIR) {
+            if let Ok(dir) = fs::read_dir(constants::modules_dir()) {
                 for entry in dir.flatten() {
                     let name = entry.file_name().into_string().unwrap_or_default();
                     let zn_file = entry.path().join("zn_modules.txt");
@@ -583,19 +583,19 @@ fn load_modules() -> Result<Vec<Module>> {
     debug!("Daemon architecture: {arch}");
 
     let mut modules = Vec::new();
-    let dir = match fs::read_dir(constants::PATH_MODULES_DIR) {
+    let dir = match fs::read_dir(constants::modules_dir()) {
         Ok(dir) => dir,
         // No module directory at all means no modules, which is the normal state on a
         // build with no root framework. Anything else is a failure to read a directory
         // that does exist, and must be reported rather than passed off as an empty set:
         // `refresh_modules` would otherwise retire every live module and call it success.
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            warn!("No module directory at {}", constants::PATH_MODULES_DIR);
+            warn!("No module directory at {}", constants::modules_dir());
             return Ok(modules);
         }
         Err(e) => {
             return Err(e)
-                .with_context(|| format!("Failed to read {}", constants::PATH_MODULES_DIR));
+                .with_context(|| format!("Failed to read {}", constants::modules_dir()));
         }
     };
 
@@ -1014,7 +1014,7 @@ fn handle_request_companion_socket(stream: &mut UnixStream, context: &AppContext
 
 fn is_allowed_zn_companion(canonical_lib: &Path) -> bool {
     crate::zn_config::is_allowed_zn_companion_in(
-        Path::new(constants::PATH_MODULES_DIR),
+        Path::new(constants::modules_dir()),
         canonical_lib,
     )
 }
@@ -1323,7 +1323,7 @@ fn handle_get_module_dir(stream: &mut UnixStream, context: &AppContext) -> Resul
     let index = stream.read_usize()?;
     let modules = context.modules();
     let module = module_at(&modules, index)?;
-    let dir_path = format!("{}/{}", constants::PATH_MODULES_DIR, module.name);
+    let dir_path = format!("{}/{}", constants::modules_dir(), module.name);
     let dir = fs::File::open(dir_path)?;
     stream.send_fd(dir.as_raw_fd())?;
     Ok(())
@@ -1450,7 +1450,7 @@ fn scan_zn_modules_for_target(
 ) -> Result<Vec<ZnPlanModule>> {
     let mut results = Vec::new();
     let specs = crate::zn_config::scan_matching_zn_specs_in(
-        Path::new(constants::PATH_MODULES_DIR),
+        Path::new(constants::modules_dir()),
         process_name,
         process_path,
     );
@@ -1547,7 +1547,7 @@ fn handle_report_zn_module(stream: &mut UnixStream, context: &AppContext) -> Res
     let injected = stream.read_u8()? != 0;
 
     // Only canonical paths inside the modules directory are tracked.
-    let modules_dir = fs::canonicalize(constants::PATH_MODULES_DIR)?;
+    let modules_dir = fs::canonicalize(constants::modules_dir())?;
     if let Ok(lib_path) = fs::canonicalize(&raw_lib_path) {
         if lib_path.strip_prefix(&modules_dir).is_ok() {
             let mut states = context.zn_states.lock().unwrap();
