@@ -140,17 +140,28 @@ bool is_anonymous_memory_enabled() {
     if (g_has_config_overrides.load(std::memory_order_acquire)) {
         return g_override_anon_mem.load(std::memory_order_relaxed);
     }
-    return config_line_present("anonymous_memory", "1");
+    return !config_line_present("anonymous_memory", "0");
 }
 
-// Opt-in, like anonymous_memory: the custom module loader (loader/src/linker/) is
-// experimental, so a missing config.prop (fresh install) or a config without the key
-// keeps the plain android_dlopen_ext path until the WebUI explicitly turns it on.
 bool is_custom_linker_enabled() {
     if (g_has_config_overrides.load(std::memory_order_acquire)) {
         return g_override_custom_linker.load(std::memory_order_relaxed);
     }
-    return config_line_present("custom_linker", "1");
+    return !config_line_present("custom_linker", "0");
+}
+
+int get_denylist_mode() {
+    char actual[64];
+    if (!read_config_value("denylist_mode", actual, sizeof(actual))) {
+        return 1;
+    }
+    if (strcmp(actual, "0") == 0) return 0;
+    if (strcmp(actual, "2") == 0) return 2;
+    return 1;
+}
+
+bool is_lsposed_denylist_bypass_enabled() {
+    return !config_line_present("lsposed_denylist_bypass", "0");
 }
 
 // PLT hook engine for ZN modules: yukiplt (default), bytehook, or lsplt.

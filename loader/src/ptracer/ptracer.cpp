@@ -87,12 +87,14 @@ struct EntryConfig {
 // as a bitmask so the injected process never opens config.prop itself.
 EntryConfig read_entry_config() {
     EntryConfig cfg;
+    cfg.anon_mem = 1;
+    cfg.custom_linker = 1;
     std::string value;
-    if (read_local_config_value("anonymous_memory", value) && value == "1") {
-        cfg.anon_mem = 1;
+    if (read_local_config_value("anonymous_memory", value) && value == "0") {
+        cfg.anon_mem = 0;
     }
-    if (read_local_config_value("custom_linker", value) && value == "1") {
-        cfg.custom_linker = 1;
+    if (read_local_config_value("custom_linker", value) && value == "0") {
+        cfg.custom_linker = 0;
     }
     if (read_local_config_value("plt_engine", value)) {
         if (value == "lsplt") {

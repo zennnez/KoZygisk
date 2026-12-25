@@ -1158,8 +1158,13 @@ fn handle_get_process_flags(stream: &mut UnixStream) -> Result<()> {
         if root_impl::uid_granted_root(uid) {
             flags |= ProcessFlags::PROCESS_GRANTED_ROOT;
         }
-        if root_impl::uid_should_umount(uid) {
+        let app_id = (uid as u32) % 100_000;
+        let check_umount = !exclude::denylist_user_apps_only() || app_id >= 10_000;
+        if check_umount && root_impl::uid_should_umount(uid) {
             flags |= ProcessFlags::PROCESS_ON_DENYLIST;
+            if u32::try_from(uid).ok().is_some_and(exclude::is_lsposed_allowed) {
+                flags |= ProcessFlags::PROCESS_LSPOSED_BYPASS;
+            }
         }
         if let Some(unmount) = u32::try_from(uid).ok().and_then(exclude::lookup) {
             flags |= ProcessFlags::PROCESS_EXCLUDED;

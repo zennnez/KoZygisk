@@ -46,6 +46,10 @@ struct State {
     packages: HashSet<String>,
     /// App ids (uid % PER_USER_RANGE) whose every package is in the exclusion list.
     app_ids: HashSet<u32>,
+    denylist_user_apps_only: bool,
+    lsposed_bypass: bool,
+    lsposed_packages: HashSet<String>,
+    lsposed_app_ids: HashSet<u32>,
 }
 
 impl Default for State {
@@ -59,6 +63,10 @@ impl Default for State {
             unmount: true,
             packages: HashSet::new(),
             app_ids: HashSet::new(),
+            denylist_user_apps_only: true,
+            lsposed_bypass: true,
+            lsposed_packages: HashSet::new(),
+            lsposed_app_ids: HashSet::new(),
         }
     }
 }
@@ -73,22 +81,41 @@ fn file_stamp(path: &str) -> Option<FileStamp> {
     Some((meta.modified().ok(), meta.len()))
 }
 
-fn parse_config(text: &str) -> (HashSet<String>, bool) {
+fn parse_csv_packages(value: &str) -> HashSet<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn parse_config_full(text: &str) -> (HashSet<String>, bool, bool, HashSet<String>, bool) {
     let mut packages = HashSet::new();
     let mut unmount = true;
+    let mut user_apps_only = true;
+    let mut lsp_packages = HashSet::new();
+    let mut lsp_bypass = true;
     for line in text.lines() {
         let line = line.trim();
         if let Some(value) = line.strip_prefix("exclude_apps=") {
-            packages = value
-                .split(',')
-                .map(str::trim)
-                .filter(|p| !p.is_empty())
-                .map(str::to_owned)
-                .collect();
+            packages = parse_csv_packages(value);
         } else if let Some(value) = line.strip_prefix("exclude_unmount=") {
             unmount = value.trim() != "0";
+        } else if let Some(value) = line.strip_prefix("denylist_user_apps_only=") {
+            user_apps_only = value.trim() != "0";
+        } else if let Some(value) = line.strip_prefix("lsposed_apps=") {
+            lsp_packages = parse_csv_packages(value);
+        } else if let Some(value) = line.strip_prefix("lsposed_denylist_bypass=") {
+            lsp_bypass = value.trim() != "0";
         }
     }
+    (packages, unmount, user_apps_only, lsp_packages, lsp_bypass)
+}
+
+#[cfg(test)]
+fn parse_config(text: &str) -> (HashSet<String>, bool) {
+    let (packages, unmount, _, _, _) = parse_config_full(text);
     (packages, unmount)
 }
 
@@ -149,30 +176,55 @@ fn reload_unconditional(state: &mut State) -> bool {
     let config_stamp = file_stamp(&state.config_path);
     let list_stamp = file_stamp(&state.packages_list_path);
 
-    let (packages, unmount, config_read_ok) = match fs::read_to_string(&state.config_path) {
-        Ok(text) => {
-            let (pkgs, um) = parse_config(&text);
-            (pkgs, um, true)
-        }
-        Err(e) if e.kind() == ErrorKind::NotFound => (HashSet::new(), true, true),
-        Err(e) => {
-            warn!(
-                "exclude: cannot read {}: {}; preserving cached config",
-                state.config_path, e
-            );
-            (state.packages.clone(), state.unmount, false)
-        }
-    };
+    let (packages, unmount, user_apps_only, lsp_packages, lsp_bypass, config_read_ok) =
+        match fs::read_to_string(&state.config_path) {
+            Ok(text) => {
+                let (pkgs, um, uao, lpkgs, lb) = parse_config_full(&text);
+                (pkgs, um, uao, lpkgs, lb, true)
+            }
+            Err(e) if e.kind() == ErrorKind::NotFound => {
+                (HashSet::new(), true, true, HashSet::new(), true, true)
+            }
+            Err(e) => {
+                warn!(
+                    "exclude: cannot read {}: {}; preserving cached config",
+                    state.config_path, e
+                );
+                (
+                    state.packages.clone(),
+                    state.unmount,
+                    state.denylist_user_apps_only,
+                    state.lsposed_packages.clone(),
+                    state.lsposed_bypass,
+                    false,
+                )
+            }
+        };
 
     let (app_ids, list_read_ok) = match resolve_app_ids(&packages, &state.packages_list_path) {
         Some(ids) => (ids, true),
         None => (state.app_ids.clone(), false),
     };
+    let lsp_app_ids = if lsp_bypass {
+        resolve_app_ids(&lsp_packages, &state.packages_list_path)
+            .unwrap_or_else(|| state.lsposed_app_ids.clone())
+    } else {
+        HashSet::new()
+    };
 
-    let effective_changed = !state.loaded || state.app_ids != app_ids || state.unmount != unmount;
+    let effective_changed = !state.loaded
+        || state.app_ids != app_ids
+        || state.unmount != unmount
+        || state.denylist_user_apps_only != user_apps_only
+        || state.lsposed_app_ids != lsp_app_ids
+        || state.lsposed_bypass != lsp_bypass;
     state.app_ids = app_ids;
     state.packages = packages;
     state.unmount = unmount;
+    state.denylist_user_apps_only = user_apps_only;
+    state.lsposed_bypass = lsp_bypass;
+    state.lsposed_packages = lsp_packages;
+    state.lsposed_app_ids = lsp_app_ids;
     if config_read_ok {
         state.config_stamp = config_stamp;
     }
@@ -237,6 +289,38 @@ pub fn reload_if_changed() -> bool {
 }
 
 /// Returns `Some(unmount)` when `uid` belongs to an excluded user app.
+/// Returns `true` when uid_should_umount denylist checks are restricted to user apps (>= 10000).
+pub fn denylist_user_apps_only() -> bool {
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.get_or_insert_with(State::default);
+    if WATCHER_ACTIVE.load(Ordering::Acquire) {
+        if !state.loaded {
+            reload_unconditional(state);
+        }
+    } else {
+        reload_if_mtime_changed(state);
+    }
+    state.denylist_user_apps_only
+}
+
+/// Returns `true` when `uid` is allowed to load LSPosed/modules despite denylist_mode=1.
+pub fn is_lsposed_allowed(uid: u32) -> bool {
+    let app_id = uid % PER_USER_RANGE;
+    if !(AID_APP_START..=AID_APP_END).contains(&app_id) {
+        return false;
+    }
+    let mut guard = STATE.lock().unwrap();
+    let state = guard.get_or_insert_with(State::default);
+    if WATCHER_ACTIVE.load(Ordering::Acquire) {
+        if !state.loaded {
+            reload_unconditional(state);
+        }
+    } else {
+        reload_if_mtime_changed(state);
+    }
+    state.lsposed_bypass && state.lsposed_app_ids.contains(&app_id)
+}
+
 pub fn lookup(uid: u32) -> Option<bool> {
     let app_id = uid % PER_USER_RANGE;
     if !(AID_APP_START..=AID_APP_END).contains(&app_id) {
