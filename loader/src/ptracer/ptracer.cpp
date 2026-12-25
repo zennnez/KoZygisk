@@ -646,9 +646,9 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
     if (mode == TraceMode::ZN_OTHER) {
         std::string cfg_val;
         const uint8_t anon_mem =
-            (read_local_config_value("anonymous_memory", cfg_val) && cfg_val == "1") ? 1 : 0;
+            (read_local_config_value("anonymous_memory", cfg_val) && cfg_val == "0") ? 0 : 1;
         const uint8_t custom_linker =
-            (read_local_config_value("custom_linker", cfg_val) && cfg_val == "1") ? 1 : 0;
+            (read_local_config_value("custom_linker", cfg_val) && cfg_val == "0") ? 0 : 1;
         uint8_t plt_engine = 0;
         if (read_local_config_value("plt_engine", cfg_val)) {
             if (cfg_val == "lsplt") {

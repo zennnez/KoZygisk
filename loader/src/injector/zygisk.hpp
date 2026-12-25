@@ -35,6 +35,8 @@ void set_config_overrides(bool anon_mem, bool custom_linker, bool lsplt_engine);
 bool is_anonymous_memory_enabled();
 bool is_custom_linker_enabled();
 bool is_lsplt_engine_configured();
+int get_denylist_mode();
+bool is_lsposed_denylist_bypass_enabled();
 
 struct SavedCfiShadow {
     uintptr_t dst_addr = 0;
