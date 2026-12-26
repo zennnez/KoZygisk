@@ -224,6 +224,10 @@ pub enum Version {
 
 /// Detects if KernelSU is active and its version, determining the correct communication method.
 /// This function implements the "ioctl-first, prctl-fallback" strategy and caches the result.
+fn ksud_exists() -> bool {
+    ksud_exists() || Path::new("/data/adb/.ko").exists()
+}
+
 pub fn detect_version() -> Option<Version> {
     // `get_or_init` ensures the complex detection logic within the closure runs exactly once.
     // The closure's return value of type `Option<DetectionResult>` is then cached in `KSU_RESULT`.
@@ -234,7 +238,7 @@ pub fn detect_version() -> Option<Version> {
         // opened via `SYS_reboot`.
         if let Some(driver_fd) = init_driver_fd() {
             if let Some(version_code) = query_info_version_ioctl(driver_fd.as_raw_fd()) {
-                if MIN_KSU_VERSION <= version_code && Path::new("/data/adb/ksud").exists() {
+                if MIN_KSU_VERSION <= version_code && ksud_exists() {
                     if version_code > MAX_KSU_VERSION {
                         warn!("Support for current KernelSU (variant) could be incomplete")
                     }
@@ -272,7 +276,7 @@ pub fn detect_version() -> Option<Version> {
             // Success with prctl. We must now probe for legacy capabilities.
             init_legacy_variant_probe();
             let method = Method::Prctl;
-            if MIN_KSU_VERSION <= version_code && Path::new("/data/adb/ksud").exists() {
+            if MIN_KSU_VERSION <= version_code && ksud_exists() {
                 if version_code > MAX_KSU_VERSION {
                     warn!("Support for current KernelSU (variant) could be incomplete")
                 }

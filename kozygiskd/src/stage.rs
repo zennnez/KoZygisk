@@ -79,6 +79,7 @@ fn resolve_busybox() -> Option<PathBuf> {
     for cand in [
         "/data/adb/magisk/busybox",
         "/data/adb/ksu/bin/busybox",
+        "/data/adb/ko/kob/busybox",
         "/data/adb/ap/bin/busybox",
     ] {
         let p = Path::new(cand);
