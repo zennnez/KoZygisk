@@ -9,8 +9,24 @@
 
 use crate::utils::atomic_write_file;
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Best-effort append of a timestamped event to `<work_dir>/evidence.log` for ksud diagnostics.
+pub fn record_evidence(work_dir: &Path, kind: &str, detail: &str) {
+    let ts = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    if let Ok(mut file) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(work_dir.join("evidence.log"))
+    {
+        let _ = writeln!(file, "{ts} {kind} {detail}");
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MonitorTracingState {
