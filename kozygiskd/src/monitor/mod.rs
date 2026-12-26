@@ -17,7 +17,7 @@ pub mod status;
 use crate::constants::{
     BRIDGE_LIB_NAME, BRIDGE_V2_MARKER_NAME, INIT_ABORT_MSG, INIT_INJECTING_SENTINEL,
     INIT_TARGETS_FILE_NAME, MONITOR_LOCK_NAME, MONITOR_SOCKET_NAME, MonitorCommand,
-    PATH_MODULES_DIR, RearmResult, TRACE_MAPPED_ONLY, TRACE_OK, TRACE_ROLLBACK_FAILED,
+    modules_dir, RearmResult, TRACE_MAPPED_ONLY, TRACE_OK, TRACE_ROLLBACK_FAILED,
     ZKSU_VERSION,
 };
 use crate::ctl;
@@ -435,7 +435,7 @@ impl AppMonitor {
     }
 
     fn sync_zn_targets(&mut self) -> bool {
-        let (rules, targets_blob) = zn_config::collect_init_targets_in(Path::new(PATH_MODULES_DIR));
+        let (rules, targets_blob) = zn_config::collect_init_targets_in(Path::new(modules_dir()));
         self.zn_targets = rules;
         let changed_since_first =
             self.targets_synced_once && (targets_blob != self.last_targets_blob);
