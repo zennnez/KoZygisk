@@ -9,7 +9,7 @@ run-name: >-
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, dev ]
     tags: [ v* ]
   pull_request:
   merge_group:
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   checks:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     runs-on: ubuntu-latest
 
     steps:
@@ -261,6 +262,7 @@ jobs:
           EOF
 
   build:
+    if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'ci:')
     runs-on: ubuntu-latest
 
     steps:

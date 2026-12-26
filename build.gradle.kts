@@ -15,7 +15,7 @@ val gitCommitHash = "git rev-parse --verify --short HEAD".execute()
 
 val moduleId by extra("kozygisk")
 val moduleName by extra("KoZygisk")
-val verName by extra("v2.7.2")
+val verName by extra("v3.0")
 val verCode by extra(gitCommitCount)
 val commitHash by extra(gitCommitHash)
 val minAPatchVersion by extra(10762)
