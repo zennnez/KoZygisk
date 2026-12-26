@@ -6,7 +6,7 @@
 )]
 
 //! Boot-stage (`post-fs-data`, `post-mount`, `service`), `hotinstall`, `late-load`, and
-//! `soft-reboot` orchestration (`zygiskd stage <name>`).
+//! `soft-reboot` orchestration (`kozygiskd stage <name>`).
 
 use crate::constants::{
     BRIDGE_LIB_NAME, BRIDGE_V2_MARKER_NAME, DEFAULT_WORK_DIR, MONITOR_LOCK_NAME, MonitorCommand,
@@ -214,9 +214,9 @@ fn install_lib(src: &Path, dst: &Path) -> bool {
     tmp_os.push(".new");
     let tmp = PathBuf::from(tmp_os);
 
-    // During late load, system_server opens libzygisk.so with its own credentials,
+    // During late load, system_server opens libkozygisk.so with its own credentials,
     // and Treble vendor HALs receive it as an FD requiring `system_lib_file`.
-    let is_zygisk_lib = dst.ends_with("libzygisk.so");
+    let is_zygisk_lib = dst.ends_with("libkozygisk.so");
     let (mode, gid) = if is_zygisk_lib {
         (0o640, GID_SYSTEM)
     } else {
@@ -465,12 +465,12 @@ fn bootstrap_monitor(moddir: &Path, work_dir: &Path) -> bool {
     }
 
     let _ = install_lib(
-        &moddir.join("lib64/libzygisk.so"),
-        &work_dir.join("lib64/libzygisk.so"),
+        &moddir.join("lib64/libkozygisk.so"),
+        &work_dir.join("lib64/libkozygisk.so"),
     );
     let _ = install_lib(
-        &moddir.join("lib/libzygisk.so"),
-        &work_dir.join("lib/libzygisk.so"),
+        &moddir.join("lib/libkozygisk.so"),
+        &work_dir.join("lib/libkozygisk.so"),
     );
 
     if !has_library_mapped(1, BRIDGE_LIB_NAME) {
@@ -529,18 +529,18 @@ fn raw_self_str_owned(p: &Path) -> String {
 }
 
 /// Checks whether a stripped `/proc/<pid>/exe` path belongs to our module's `bin/` directory
-/// or a KernelSU `/hot_install_trash/` copy (`zygiskd*` or legacy `zygisk-ptrace*`).
+/// or a KernelSU `/hot_install_trash/` copy (`kozygiskd*` or legacy `kozygisk-ptrace*`).
 pub fn matches_our_binary_path(clean_exe: &str, moddir: &Path) -> bool {
     let mod_bin_prefix = format!("{}/bin/", moddir.to_string_lossy());
     if let Some(rest) = clean_exe.strip_prefix(&mod_bin_prefix) {
-        return rest.starts_with("zygiskd") || rest.starts_with("zygisk-ptrace");
+        return rest.starts_with("kozygiskd") || rest.starts_with("kozygisk-ptrace");
     }
     clean_exe.contains("/hot_install_trash/")
-        && (clean_exe.contains("/bin/zygiskd") || clean_exe.contains("/bin/zygisk-ptrace"))
+        && (clean_exe.contains("/bin/kozygiskd") || clean_exe.contains("/bin/kozygisk-ptrace"))
 }
 
 /// Checks whether a parsed `/proc/<pid>/cmdline` argv corresponds to a `monitor` process
-/// (and NOT `zygiskd` daemon, `companion`, `zn-companion`, `trace`, or `stage`).
+/// (and NOT `kozygiskd` daemon, `companion`, `zn-companion`, `trace`, or `stage`).
 pub fn is_monitor_argv(argv: &[String]) -> bool {
     if argv.get(1).map(String::as_str) == Some("monitor") {
         return true;
@@ -753,7 +753,7 @@ fn stage_post_mount(work_dir: &Path) -> i32 {
     if find_zygotes().is_empty() {
         return 0;
     }
-    log::info!("post-mount: system already running, arming NyaZygisk");
+    log::info!("post-mount: system already running, arming KoZygisk");
     let Some(result) = ctl::send_rearm_command(work_dir, true) else {
         log::error!("post-mount: no monitor answered, injection not armed");
         return 1;
@@ -797,7 +797,7 @@ fn stage_hotinstall(moddir: &Path, work_dir: &Path) -> i32 {
     println!("- Starting the new monitor");
     let _ = io::stdout().flush();
     if !bootstrap_monitor(moddir, work_dir) {
-        println!("! Failed to start the new monitor, NyaZygisk will start on the next boot");
+        println!("! Failed to start the new monitor, KoZygisk will start on the next boot");
         return 1;
     }
 
@@ -809,14 +809,14 @@ fn stage_hotinstall(moddir: &Path, work_dir: &Path) -> i32 {
             0
         }
         _ => {
-            println!("! The new monitor did not answer, NyaZygisk will start on the next boot");
+            println!("! The new monitor did not answer, KoZygisk will start on the next boot");
             1
         }
     }
 }
 
 fn stage_late_load(moddir: &Path, work_dir: &Path) -> i32 {
-    log::info!("late-load: bootstrapping NyaZygisk on a running system");
+    log::info!("late-load: bootstrapping KoZygisk on a running system");
     if !bootstrap_monitor(moddir, work_dir) {
         return 1;
     }
@@ -833,7 +833,7 @@ fn stage_soft_reboot(moddir: &Path, work_dir: &Path) -> i32 {
     0
 }
 
-/// Entry point for `zygiskd [--workdir <dir>] stage <name>`.
+/// Entry point for `kozygiskd [--workdir <dir>] stage <name>`.
 pub fn handle_stage(work_dir: &Path, stage_name: Option<&str>) -> i32 {
     let Some(stage) = stage_name else {
         eprintln!(
@@ -877,57 +877,57 @@ mod tests {
 
     #[test]
     fn matches_monitor_binary_paths_and_excludes_non_monitor_argv() {
-        let moddir = Path::new("/data/adb/modules/zygisksu");
+        let moddir = Path::new("/data/adb/modules/kozygisk");
         assert!(matches_our_binary_path(
-            "/data/adb/modules/zygisksu/bin/zygiskd64",
+            "/data/adb/modules/kozygisk/bin/kozygiskd64",
             moddir
         ));
         assert!(matches_our_binary_path(
-            "/data/adb/modules/zygisksu/bin/zygisk-ptrace64",
+            "/data/adb/modules/kozygisk/bin/kozygisk-ptrace64",
             moddir
         ));
         assert!(matches_our_binary_path(
-            "/data/adb/ksu/hot_install_trash/1/bin/zygiskd64",
+            "/data/adb/ksu/hot_install_trash/1/bin/kozygiskd64",
             moddir
         ));
         assert!(matches_our_binary_path(
-            "/data/adb/ksu/hot_install_trash/1/bin/zygisk-ptrace32",
+            "/data/adb/ksu/hot_install_trash/1/bin/kozygisk-ptrace32",
             moddir
         ));
         assert!(!matches_our_binary_path(
-            "/data/adb/modules/other_mod/bin/zygiskd64",
+            "/data/adb/modules/other_mod/bin/kozygiskd64",
             moddir
         ));
 
         let s = |xs: &[&str]| -> Vec<String> { xs.iter().map(|v| (*v).to_string()).collect() };
-        assert!(is_monitor_argv(&s(&["zygiskd64", "monitor"])));
-        assert!(is_monitor_argv(&s(&["zygisk-ptrace64", "monitor"])));
+        assert!(is_monitor_argv(&s(&["kozygiskd64", "monitor"])));
+        assert!(is_monitor_argv(&s(&["kozygisk-ptrace64", "monitor"])));
         assert!(is_monitor_argv(&s(&[
-            "zygiskd64",
+            "kozygiskd64",
             "--workdir",
             "/tmp/w",
             "monitor"
         ])));
         // Must NEVER match daemon, companion, zn-companion, trace, or stage!
         assert!(!is_monitor_argv(&s(&[
-            "zygiskd64",
+            "kozygiskd64",
             "--workdir",
-            "/data/system_de/0/.nz"
+            "/data/system_de/kozygisk"
         ])));
-        assert!(!is_monitor_argv(&s(&["zygiskd64-lsposed", "companion", "7"])));
+        assert!(!is_monitor_argv(&s(&["kozygiskd64-lsposed", "companion", "7"])));
         assert!(!is_monitor_argv(&s(&[
-            "zygiskd64",
+            "kozygiskd64",
             "zn-companion",
             "/data/adb/modules/m/lib.so",
             "8"
         ])));
         assert!(!is_monitor_argv(&s(&[
-            "zygisk-ptrace64",
+            "kozygisk-ptrace64",
             "trace",
             "1234",
             "--spawn"
         ])));
-        assert!(!is_monitor_argv(&s(&["zygiskd64", "stage", "hotinstall"])));
+        assert!(!is_monitor_argv(&s(&["kozygiskd64", "stage", "hotinstall"])));
     }
 
     #[test]
@@ -952,7 +952,7 @@ mod tests {
     #[test]
     fn read_monitor_lock_identity_reads_file_and_rejects_symlink() {
         let dir = env::temp_dir().join(format!(
-            "nyazygisk_monitor_lock_id_test_{}",
+            "kozygisk_monitor_lock_id_test_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&dir);
@@ -981,14 +981,14 @@ mod tests {
 
     #[test]
     fn install_lib_sets_expected_modes() {
-        let base = env::temp_dir().join(format!("nyazygisk_install_lib_test_{}", std::process::id()));
+        let base = env::temp_dir().join(format!("kozygisk_install_lib_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let src_dir = base.join("src");
         let dst_dir = base.join("dst/lib64");
         fs::create_dir_all(&src_dir).unwrap();
 
-        let src_zygisk = src_dir.join("libzygisk.so");
-        let dst_zygisk = dst_dir.join("libzygisk.so");
+        let src_zygisk = src_dir.join("libkozygisk.so");
+        let dst_zygisk = dst_dir.join("libkozygisk.so");
         fs::write(&src_zygisk, b"zygisk").unwrap();
         assert!(install_lib(&src_zygisk, &dst_zygisk));
         let zygisk_mode = fs::metadata(&dst_zygisk).unwrap().permissions().mode() & 0o777;

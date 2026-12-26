@@ -82,4 +82,4 @@ private:
 };
 
 // Shared obfuscated identifiers.
-inline constexpr ObfuscatedString kSelfLibraryName("libzygisk.so", 0x6b);
+inline constexpr ObfuscatedString kSelfLibraryName("libkozygisk.so", 0x6b);

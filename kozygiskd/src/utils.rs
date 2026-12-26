@@ -1065,7 +1065,7 @@ mod tests {
 
     #[test]
     fn salted_abstract_socket_name_vectors_match_cpp_contract() {
-        let workdir = "/data/system_de/0/.nz";
+        let workdir = "/data/system_de/kozygisk";
         let salt = "0123456789abcdef0123456789abcdef";
 
         assert_eq!(fnv1a64(b""), 0xcbf2_9ce4_8422_2325);
@@ -1109,7 +1109,7 @@ mod tests {
         assert_eq!(parse_salt_content("missing-colon\n"), None);
         assert_eq!(parse_salt_content(""), None);
 
-        let dir = std::env::temp_dir().join(format!("nyazygisk_salt_test_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("kozygisk_salt_test_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 
@@ -1155,7 +1155,7 @@ mod tests {
     #[test]
     fn sockcreate_clear_writes_newline_and_guard_resets_on_early_exit() {
         let dir = std::env::temp_dir().join(format!(
-            "nyazygisk_utils_sockcreate_test_{}",
+            "kozygisk_utils_sockcreate_test_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&dir);

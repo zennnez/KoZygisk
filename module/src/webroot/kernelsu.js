@@ -54,7 +54,7 @@ const DEFAULT_EXEC_PATH = [
   "/vendor/bin",
   "/data/adb/ksu/bin",
   "/data/adb/ap/bin",
-  "/data/adb/modules/zygisksu/bin",
+  "/data/adb/modules/kozygisk/bin",
 ].join(":");
 const PACKAGE_NAME_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
 

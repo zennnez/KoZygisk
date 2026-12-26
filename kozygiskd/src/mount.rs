@@ -1,9 +1,9 @@
 // src/mount.rs
 
-//! Manages the isolated `Clean` mount namespace for the NyaZygisk daemon.
+//! Manages the isolated `Clean` mount namespace for the KoZygisk daemon.
 //!
 //! Instead of detaching root/module mounts directly inside `zygote` (and keeping a
-//! separate `Root` namespace to rescue non-denylist apps), NyaZygisk leaves `zygote`'s
+//! separate `Root` namespace to rescue non-denylist apps), KoZygisk leaves `zygote`'s
 //! own mount table untouched and maintains a single private `Clean` mount namespace
 //! held alive by a persistent `nsdaemon` child process.
 //!
@@ -709,7 +709,7 @@ fn read_clean_mounts_snapshot() -> Vec<u8> {
 pub enum NsDaemonMode {
     /// Initial `Clean` namespace creation: after detaching initial root/module mounts,
     /// performs a one-time `unshare(CLONE_NEWNS)` + `mount("/", MS_SLAVE | MS_REC)` so
-    /// the pinned `Clean` namespace has fresh contiguous `mnt_id`s before `zygiskd`
+    /// the pinned `Clean` namespace has fresh contiguous `mnt_id`s before `kozygiskd`
     /// opens `/proc/<pid>/ns/mnt`.
     Init,
     /// Respawn into an already-pinned `Clean` namespace FD: must never call

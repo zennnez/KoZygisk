@@ -77,7 +77,7 @@ bool read_config_value(const char *key, char *out, size_t out_len) {
     constexpr std::string_view kConfigName = "/config.prop";
     char tmp_path[256];
     char config_path[288];
-    size_t tmp_len = zygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
+    size_t tmp_len = kozygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
     if (tmp_len == 0 || tmp_len + kConfigName.size() >= sizeof(config_path)) {
         wipe_buffer(tmp_path);
         return false;
@@ -208,9 +208,9 @@ struct AddrSpan {
 
 // Heap-allocated granule refcount table tracking 256 KiB granules flipped 0 -> 1
 // by register_cfi_unchecked(). Keeping the mutex and vector on the heap (rather than
-// in libzygisk.so's .bss) ensures self-anonymization via copy+mremap never tears a
+// in libkozygisk.so's .bss) ensures self-anonymization via copy+mremap never tears a
 // futex or loses state, and lazy creation avoids any heap allocation when unused
-// (e.g. denylist/excluded apps that unmap libzygisk.so).
+// (e.g. denylist/excluded apps that unmap libkozygisk.so).
 struct CfiGranuleRefTable {
     std::mutex lock;
     // Sorted by 256 KiB granule index (addr >> kCfiShadowGranularity).

@@ -49,7 +49,7 @@ void register_cfi_unchecked(uintptr_t base, size_t size);
 void unregister_cfi_unchecked(uintptr_t base, size_t size);
 
 // Clear orphaned kCfiUncheckedShadow slots covering [base, base+size) right before
-// unmapping libzygisk.so, skipping any 256 KiB granule shared with another live
+// unmapping libkozygisk.so, skipping any 256 KiB granule shared with another live
 // executable VMA or still refcounted in the CFI granule table.
 void clear_cfi_shadow_for_unmap(uintptr_t base, size_t size);
 

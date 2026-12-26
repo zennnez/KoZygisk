@@ -43,7 +43,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode, uint32_t co
         return zn::hasResidentState() ? 1 : 0;
     }
 
-    zygiskd::Init(path);
+    kozygiskd::Init(path);
     zn::initHookEngine();
 
     if (zn::isHyosSpawner()) {
@@ -52,7 +52,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode, uint32_t co
         // The daemon may have been spawned moments ago for this very process.
         zn::loadAllModules(5);
         char tmp_path[256];
-        if (zygiskd::GetTmpPath(tmp_path, sizeof(tmp_path)) > 0) {
+        if (kozygiskd::GetTmpPath(tmp_path, sizeof(tmp_path)) > 0) {
             clean_linker_trace(tmp_path, 1, 0, true);
         }
         wipe_buffer(tmp_path);
@@ -65,7 +65,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode, uint32_t co
         return 1;
     }
 
-    if (!zygiskd::PingHeartbeat()) {
+    if (!kozygiskd::PingHeartbeat()) {
         LOGE("zygisk daemon is not running");
         return 0;
     }
@@ -78,7 +78,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode, uint32_t co
         return 1;
     case TraceMode::STANDALONE:
         if (!hook_entry(addr, size)) return 0;
-        static_cast<void>(zygiskd::InitSharedMemory());
+        static_cast<void>(kozygiskd::InitSharedMemory());
         send_seccomp_event_if_needed();
         // Load Zygisk Next modules matching current process
         zn::loadAllModules();
@@ -91,7 +91,7 @@ int entry(void* addr, size_t size, const char* path, TraceMode mode, uint32_t co
         return 1;
     default:
         if (!hook_entry(addr, size)) return 0;
-        static_cast<void>(zygiskd::InitSharedMemory());
+        static_cast<void>(kozygiskd::InitSharedMemory());
         send_seccomp_event_if_needed();
         // Load Zygisk Next modules matching current process
         zn::loadAllModules();

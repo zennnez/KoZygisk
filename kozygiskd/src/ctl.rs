@@ -286,7 +286,7 @@ pub fn handle_ctl(work_dir: &Path, action: Option<&str>) -> i32 {
 pub fn handle_status(work_dir: &Path) -> i32 {
     let prop_path = work_dir.join("module.prop");
     let Ok(content) = fs::read_to_string(&prop_path) else {
-        println!("NyaZygisk: not running (missing {})", prop_path.display());
+        println!("KoZygisk: not running (missing {})", prop_path.display());
         return 1;
     };
 

@@ -43,7 +43,7 @@ static_assert(sizeof(ShmEntry) == sizeof(uint32_t) * 2);
 static_assert(sizeof(ShmLayout) == sizeof(uint32_t) * (1 + SHM_HASH_MAP_SIZE * 2));
 }  // namespace constants
 
-namespace zygiskd {
+namespace kozygiskd {
 namespace {
 constexpr size_t kMaxTmpPath = 255;
 constexpr size_t kSockSaltLen = 32;
@@ -69,7 +69,7 @@ constexpr bool is_lower_hex(char c) noexcept {
 }
 
 // 64-bit domain-separated FNV-1a: hashes domain || '\0' || workdir || '\0' || salt.
-// Must match utils::fnv1a64_domain in zygiskd/src/utils.rs bit-for-bit.
+// Must match utils::fnv1a64_domain in kozygiskd/src/utils.rs bit-for-bit.
 constexpr uint64_t Fnv1a64Domain(std::string_view domain, std::string_view workdir,
                                  std::string_view salt) noexcept {
     uint64_t hash = 14695981039346656037ULL;
@@ -117,7 +117,7 @@ void Init(const char *path) {
     }
 
     // Optional "\x1f<32-hex-salt>" suffix carries the per-boot socket salt from ptracer
-    // without changing entry()'s ABI or making libzygisk.so open files on disk.
+    // without changing entry()'s ABI or making libkozygisk.so open files on disk.
     const size_t total_len = strnlen(path, kMaxTmpPath + 1 + kSockSaltLen);
     const std::string_view full(path, total_len);
     const size_t sep = full.find(kInitSaltSeparator);
@@ -244,7 +244,7 @@ int Connect(uint8_t retry) {
         fd.reset();
         errno = saved_errno;
         if (retry) {
-            LOGW("retrying to connect to zygiskd, sleep 1s");
+            LOGW("retrying to connect to kozygiskd, sleep 1s");
             sleep(1);
         }
     }
@@ -255,7 +255,7 @@ int Connect(uint8_t retry) {
 bool PingHeartbeat() {
     UniqueFd fd{Connect(5)};
     if (!fd) {
-        PLOGE("connecting to zygiskd");
+        PLOGE("connecting to kozygiskd");
         return false;
     }
     socket_utils::write_u8(fd.get(), static_cast<uint8_t>(SocketAction::PingHeartbeat));
@@ -275,7 +275,7 @@ bool InitSharedMemory() {
         return false;
     }
     g_shm_base = static_cast<constants::ShmLayout *>(mapped);
-    LOGV("zygiskd: mapped shared memory cache for ProcessFlags");
+    LOGV("kozygiskd: mapped shared memory cache for ProcessFlags");
     return true;
 }
 
@@ -457,7 +457,7 @@ std::vector<Module> ReadModules() {
 constexpr int kCompanionAckTimeoutMs = 7000;
 
 // Heap-allocated registry (via lock-free atomic CAS) so anonymous_memory mremap
-// of libzygisk.so's .data/.bss VMA never tears a live FUTEX_PRIVATE word.
+// of libkozygisk.so's .data/.bss VMA never tears a live FUTEX_PRIVATE word.
 struct ZnConnIdRegistry {
     std::mutex lock;
     std::unordered_map<std::string, std::string> lib_to_conn_id;
@@ -730,4 +730,4 @@ bool RefreshModules() {
     }
     return socket_utils::read_u8(fd.get()) == 1;
 }
-}  // namespace zygiskd
+}  // namespace kozygiskd

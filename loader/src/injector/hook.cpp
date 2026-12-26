@@ -257,18 +257,18 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
 
         g_hook->restore_plt_hook();
         if (!g_hook->linker_trace_cleaned) {
-            // Unmapping libzygisk.so while its soinfo is still linked in the linker's
+            // Unmapping libkozygisk.so while its soinfo is still linked in the linker's
             // solist leaves a dangling dlpi_phdr pointer, crashing dl_iterate_phdr callers.
-            LOGW("keep libzygisk.so mapped: solist entry was not dropped");
+            LOGW("keep libkozygisk.so mapped: solist entry was not dropped");
             g_hook->should_unmap = false;
         } else if (modloader::HasLoadedImages() || zn::hasResidentState()) {
             // Surviving custom-linker modules bind dl_iterate_phdr / dladdr / dlsym /
-            // dlclose through their GOT to interpose.cpp inside libzygisk.so, and ZN
-            // modules / ByteHook trampolines retain function pointers into libzygisk.so.
+            // dlclose through their GOT to interpose.cpp inside libkozygisk.so, and ZN
+            // modules / ByteHook trampolines retain function pointers into libkozygisk.so.
             // Conversely, Denylist / Excluded apps (with no pre-fork ZN modules) keep
             // both predicates false and fall through to the musttail munmap() below
             // with zero residual VMAs and zero StubPool slabs.
-            LOGV("keep libzygisk.so mapped: custom-linker or ZN/ByteHook state still resident");
+            LOGV("keep libkozygisk.so mapped: custom-linker or ZN/ByteHook state still resident");
             g_hook->should_unmap = false;
         }
         if (g_hook->should_spoof_maps && g_hook->anonymous_memory_enabled) {
@@ -276,7 +276,7 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
         }
         if (!g_hook->should_unmap && g_hook->anonymous_memory_enabled) {
             // Anonymize our own mappings regardless of should_spoof_maps: we stay
-            // resident, so the libzygisk.so path would otherwise remain in maps.
+            // resident, so the libkozygisk.so path would otherwise remain in maps.
             // Hold the image lock so resident modules cannot write our .data
             // (g_images) mid copy-and-mremap. Our .data/.bss must stay writable.
             modloader::WithImagesLocked(
@@ -292,13 +292,13 @@ DCL_HOOK_FUNC(static int, pthread_attr_setstacksize, void *target, size_t size) 
             // Release LSPlt and idle YukiPLT heap storage before musttail munmap skips .fini_array.
             static_cast<void>(lsplt::ResetState());
             zn::hook::trimIdleStorage();
-            // Clear orphaned kCfiUncheckedShadow slots for libzygisk.so right before
+            // Clear orphaned kCfiUncheckedShadow slots for libkozygisk.so right before
             // unmapping, skipping any 256 KiB granule shared with another exec VMA.
             clear_cfi_shadow_for_unmap(reinterpret_cast<uintptr_t>(start_addr), block_size);
             // Because both `pthread_attr_setstacksize` and `munmap` have the same function
             // signature, we can use `musttail` to let the compiler reuse our stack frame and thus
             // `munmap` will directly return to the caller of `pthread_attr_setstacksize`.
-            LOGV("unmap libzygisk.so loaded at %p with size %zu", start_addr, block_size);
+            LOGV("unmap libkozygisk.so loaded at %p with size %zu", start_addr, block_size);
             [[clang::musttail]] return munmap(start_addr, block_size);
         }
         delete g_hook;
@@ -776,13 +776,13 @@ bool hook_entry(void *start_addr, size_t block_size) {
     {
         std::array<char, 256> tmp_path{};
         ScopedWipe wipe_tmp(tmp_path);
-        const size_t tmp_len = zygiskd::GetTmpPath(tmp_path.data(), tmp_path.size());
+        const size_t tmp_len = kozygiskd::GetTmpPath(tmp_path.data(), tmp_path.size());
         g_hook->linker_trace_cleaned =
             tmp_len > 0 &&
             clean_linker_trace(tmp_path.data(), 1, 0, true, &reserved_base, &reserved_size);
     }
     if (!g_hook->linker_trace_cleaned) {
-        LOGE("failed to drop libzygisk.so from linker solist; keeping mapping to prevent "
+        LOGE("failed to drop libkozygisk.so from linker solist; keeping mapping to prevent "
              "dl_iterate_phdr crashes");
     }
 

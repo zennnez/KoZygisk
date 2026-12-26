@@ -345,7 +345,7 @@ fn has_zygote_next() -> bool {
 
 /// Toggles KernelSU's in-kernel per-app module unmount (`kernel_umount`).
 ///
-/// On Android <= 16 (API <= 36), NyaZygisk handles mount cleanup for all `app_process`
+/// On Android <= 16 (API <= 36), KoZygisk handles mount cleanup for all `app_process`
 /// children via its Clean mount namespace (`setns(CLONE_NEWNS)`), so KernelSU's in-kernel
 /// `kernel_umount` is turned off to avoid out-of-step or double unmounts (for example the
 /// `/product` resource-overlay carve-out we deliberately preserve, see JingMatrix/NeoZygisk#26).
@@ -384,7 +384,7 @@ pub fn disable_kernel_umount() {
     }
 
     match set_feature_ioctl(fd, KSU_FEATURE_KERNEL_UMOUNT, 0) {
-        Ok(()) => info!("KernelSU kernel_umount disabled; NyaZygisk owns mount cleanup"),
+        Ok(()) => info!("KernelSU kernel_umount disabled; KoZygisk owns mount cleanup"),
         Err(error) => warn!("Failed to disable KernelSU kernel_umount: {}", error),
     }
 }
@@ -662,7 +662,7 @@ mod tests {
     #[test]
     fn detects_zygote_next_binary_presence() {
         let base = std::env::temp_dir().join(format!(
-            "nyazygisk_zygote_next_test_{}",
+            "kozygisk_zygote_next_test_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&base);

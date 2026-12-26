@@ -1,13 +1,13 @@
 <div align="center">
 
-# NyaZygisk
+# KoZygisk
 
 **Open-source Zygisk implementation for APatch, KernelSU, and Magisk**
 
-[![Release](https://img.shields.io/github/v/release/HSSkyBoy/NyaZygisk?label=Release&logo=github)](https://github.com/HSSkyBoy/NyaZygisk/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/HSSkyBoy/NyaZygisk/total?label=Downloads)](https://github.com/HSSkyBoy/NyaZygisk/releases)
-[![License](https://img.shields.io/github/license/HSSkyBoy/NyaZygisk?logo=gnu)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-%40NyaZygisk-blue?logo=telegram)](https://t.me/nyazygisk)
+[![Release](https://img.shields.io/github/v/release/HSSkyBoy/KoZygisk?label=Release&logo=github)](https://github.com/zennnez/KoZygisk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/HSSkyBoy/KoZygisk/total?label=Downloads)](https://github.com/zennnez/KoZygisk/releases)
+[![License](https://img.shields.io/github/license/HSSkyBoy/KoZygisk?logo=gnu)](LICENSE)
+[![Telegram](https://img.shields.io/badge/Telegram-%40KoZygisk-blue?logo=telegram)](https://t.me/kozygisk)
 
 [Features](#features) · [How it works](#how-it-works) · [Compatibility](#compatibility) · [Installation](#installation) · [Usage](#usage) · [Configuration](#configuration-reference) · [FAQ](#faq) · [Building](#building)
 
@@ -17,7 +17,7 @@ English | [简体中文](README_zh-CN.md)
 
 ---
 
-NyaZygisk is an open-source Zygisk implementation for APatch, KernelSU, and Magisk, forked from [JingMatrix/NeoZygisk](https://github.com/JingMatrix/NeoZygisk) and maintained independently. A single GPL-3.0 module provides the classic Zygisk, Zygisk Next, and HyperOS Runtime interfaces, so existing modules run without stacking several loaders.
+KoZygisk is an open-source Zygisk implementation for APatch, KernelSU, and Magisk, forked from [JingMatrix/NeoZygisk](https://github.com/JingMatrix/NeoZygisk) and maintained independently. A single GPL-3.0 module provides the classic Zygisk, Zygisk Next, and HyperOS Runtime interfaces, so existing modules run without stacking several loaders.
 
 The project's other focus is leaving fewer traces behind. By default it does not keep `init` under trace, it hides mounts without unmounting inside Zygote, and it cleans up after modules unload. Most of this happens automatically, with nothing to configure after installation.
 
@@ -42,7 +42,7 @@ Modules using `zn_modules.txt` get full hooking and symbol resolution.
 - **Chained inline hooks**: several modules can hook one function without overwriting each other. `arm64`, `arm`, and `x86_64` use [Dobby](https://github.com/LSPosed/Dobby); `riscv64` uses [rv64hook](https://github.com/eirv/riscv64-inline-hook).
 - **Selectable PLT/GOT engine**: on `arm64`, `arm`, and `x86_64`, [YukiPLT](https://github.com/Rouyashiki/YukiPLT) is the default, rewriting entries atomically and restoring RELRO at once (with automatic fallback to LSPlt if a target fails). If a module has compatibility problems, switch to [ByteHook](https://github.com/bytedance/bhook) or hardened [LSPlt](https://github.com/HSSkyBoy/LSPlt) in the WebUI. On `riscv64`, PLT/GOT hooks always use LSPlt.
 - **ELF symbol resolution**: symbols resolve across libraries, and `.gnu_debugdata` is decompressed for stripped system libraries.
-- **Managed ZN companions**: `zygiskd` hosts root companion processes and authorizes each ZN companion request with a per-session 128-bit token and canonical library path check.
+- **Managed ZN companions**: `kozygiskd` hosts root companion processes and authorizes each ZN companion request with a per-session 128-bit token and canonical library path check.
 
 ### Beyond Zygote
 
@@ -53,7 +53,7 @@ Some features need to reach processes that are not forked from Zygote.
 
 ### Low-trace monitoring
 
-A monitor that stays attached to `init` with `ptrace` leaves a non-zero `TracerPid` in `/proc/1/status`. By default NyaZygisk uses a small resident bridge, `libsys_bridge.so`, which patches PLT/GOT entries in `init` to learn about process launches, then tracks Zygote exits with `pidfd_open` and `epoll` (Linux 5.3+, falling back to timer-based liveness polling on older kernels).
+A monitor that stays attached to `init` with `ptrace` leaves a non-zero `TracerPid` in `/proc/1/status`. By default KoZygisk uses a small resident bridge, `libsys_bridge.so`, which patches PLT/GOT entries in `init` to learn about process launches, then tracks Zygote exits with `pidfd_open` and `epoll` (Linux 5.3+, falling back to timer-based liveness polling on older kernels).
 
 - PID 1 stays at `TracerPid: 0` in normal operation.
 - No `libc.so` code pages are modified, and PID 1's `wait*` calls are not hooked.
@@ -65,7 +65,7 @@ A monitor that stays attached to `init` with `ptrace` leaves a non-zero `TracerP
 Leftover records are often easier to detect than the module itself, so cleanup is on by default.
 
 - **In-process residue**: cleans linker records (`solist`), stack residue, ARM64 CFI shadow, `ptrace_message` (on kernels prior to Linux 5.3), and the trace of unloading itself, leaving no dangling TLS/`emutls` destructors.
-- **Isolated runtime files**: the work directory `/data/system_de/0/.nz` is root-only (`0700`), keeps the stock `system_file` label, and adds no custom SELinux types.
+- **Isolated runtime files**: the work directory `/data/system_de/kozygisk` is root-only (`0700`), keeps the stock `system_file` label, and adds no custom SELinux types.
 - **No fixed IPC address**: the daemon uses abstract UNIX sockets with per-boot salted names and no constant prefix.
 - **Quiet release builds**: injector logs are off and libraries use a neutral `SONAME`.
 
@@ -82,7 +82,7 @@ The built-in linker falls back to the system linker for unsupported features suc
 
 ### CleanNs mount hiding
 
-Root solutions and modules usually overlay system files with mounts, which apps can detect. Instead of unmounting them one by one in the app process, NyaZygisk prepares a clean mount namespace in advance and moves target apps into it.
+Root solutions and modules usually overlay system files with mounts, which apps can detect. Instead of unmounting them one by one in the app process, KoZygisk prepares a clean mount namespace in advance and moves target apps into it.
 
 - A resident `nsdaemon` keeps the reference namespace and restarts if it exits.
 - Target apps enter with `setns()` at specialization, skipping only when a child zygote (`app_zygote` or `webview_zygote`) holds conflicting open files.
@@ -107,7 +107,7 @@ After boot, the module uses `resetprop` to rewrite properties related to the boo
 
 ```mermaid
 flowchart TD
-    init["init (PID 1)"] -->|"libsys_bridge.so bridge (ptrace as fallback)"| daemon["zygiskd (Rust daemon)"]
+    init["init (PID 1)"] -->|"libsys_bridge.so bridge (ptrace as fallback)"| daemon["kozygiskd (Rust daemon)"]
     daemon --> ns["nsdaemon: clean mount namespace"]
     daemon --> zygote["Zygote: Zygisk API v5 + ZN API v4"]
     daemon --> hyos["hyos_spawner: HyperOS Runtime API v1"]
@@ -115,8 +115,8 @@ flowchart TD
     ns -.->|"setns() at app specialization"| zygote
 ```
 
-1. **Boot**: the module has `init` load the bridge library and starts the Rust daemon `zygiskd`.
-2. **Monitor**: the bridge reports each process before it starts, and `zygiskd` checks whether it is Zygote, `hyos_spawner`, or a service named in `zn_modules.txt`.
+1. **Boot**: the module has `init` load the bridge library and starts the Rust daemon `kozygiskd`.
+2. **Monitor**: the bridge reports each process before it starts, and `kozygiskd` checks whether it is Zygote, `hyos_spawner`, or a service named in `zn_modules.txt`.
 3. **Inject**: matching targets are injected.
 4. **Load modules**: as apps fork from Zygote, their modules load and connect to any companions.
 5. **Isolate**: DenyListed or excluded apps switch into the clean mount namespace.
@@ -135,7 +135,7 @@ See the [Architecture & Implementation Comparison](https://nkbe.top/posts/zygisk
 | Magisk | 26402 or newer, with built-in Zygisk disabled |
 | OEM runtime | Xiaomi HyperOS `hyos_spawner` |
 
-> **32-bit apps**: on 64-bit devices NyaZygisk injects only the 64-bit Zygote, so 32-bit apps load no Zygisk modules. The `armeabi-v7a` build is for 32-bit-only devices.
+> **32-bit apps**: on 64-bit devices KoZygisk injects only the 64-bit Zygote, so 32-bit apps load no Zygisk modules. The `armeabi-v7a` build is for 32-bit-only devices.
 
 ## Installation
 
@@ -148,7 +148,7 @@ See the [Architecture & Implementation Comparison](https://nkbe.top/posts/zygisk
 
 ### Steps
 
-1. Download the latest `release` zip from [GitHub Releases](https://github.com/HSSkyBoy/NyaZygisk/releases/latest). Use `debug` builds only to collect logs for bug reports.
+1. Download the latest `release` zip from [GitHub Releases](https://github.com/zennnez/KoZygisk/releases/latest). Use `debug` builds only to collect logs for bug reports.
 2. Flash it in APatch, KernelSU, or Magisk. Recovery installation is not supported.
 3. Reboot.
 4. Open the module WebUI or read the module description, and check that the monitor, Zygote, and daemon are running.
@@ -169,7 +169,7 @@ To uninstall, remove the module in your root manager. The uninstall script delet
 | APatch / FolkPatch | Use WebUI **Exclusion**, or the manager's per-app "Umount modules" switch |
 | Magisk | Use "Configure DenyList" or the WebUI; keep "Enforce DenyList" off |
 
-The global default on KernelSU and SukiSU marks every non-root app as DenyListed, and that blanket unmounting can break module overlays or confuse DenyList-aware modules. Magisk's "Enforce DenyList" is Magisk's own mechanism, separate from NyaZygisk, and may conflict with mount hiding.
+The global default on KernelSU and SukiSU marks every non-root app as DenyListed, and that blanket unmounting can break module overlays or confuse DenyList-aware modules. Magisk's "Enforce DenyList" is Magisk's own mechanism, separate from KoZygisk, and may conflict with mount hiding.
 
 ### DenyList vs app exclusion
 
@@ -187,11 +187,11 @@ Exclusion also covers apps sharing a UID and isolated services. System apps, and
 
 ### Opening the WebUI
 
-KernelSU, SukiSU, APatch, and FolkPatch open it from the manager. The Magisk app has no module WebUI, so use WebUI X or MMRL. See the [WebUI Guide](https://nkbe.top/posts/nyazygisk-webui-guide/) for each tab.
+KernelSU, SukiSU, APatch, and FolkPatch open it from the manager. The Magisk app has no module WebUI, so use WebUI X or MMRL. See the [WebUI Guide](https://nkbe.top/posts/kozygisk-webui-guide/) for each tab.
 
 ## Configuration reference
 
-WebUI settings are saved in `/data/system_de/0/.nz/config.prop`, which you can also edit by hand. The defaults suit most users.
+WebUI settings are saved in `/data/system_de/kozygisk/config.prop`, which you can also edit by hand. The defaults suit most users.
 
 | Key | Default | Takes effect | Description |
 | :--- | :---: | :--- | :--- |
@@ -204,7 +204,7 @@ WebUI settings are saved in `/data/system_de/0/.nz/config.prop`, which you can a
 
 ### Property spoofing
 
-Rules live in `/data/system_de/0/.nz/spoof.prop`, one `key=value` per line, and lines starting with `#` are ignored. The script waits up to 120 seconds for boot to complete and skips rewriting if it times out.
+Rules live in `/data/system_de/kozygisk/spoof.prop`, one `key=value` per line, and lines starting with `#` are ignored. The script waits up to 120 seconds for boot to complete and skips rewriting if it times out.
 
 The default rules cover:
 
@@ -253,7 +253,7 @@ No. Results depend on the device, ROM, and detector, and **no Zygisk implementat
 
 ### Reporting a bug
 
-Open a [GitHub issue](https://github.com/HSSkyBoy/NyaZygisk/issues) with:
+Open a [GitHub issue](https://github.com/zennnez/KoZygisk/issues) with:
 
 1. The WebUI **Diagnostics** summary, which lists version, environment, status, settings, and active modules.
 2. Steps to reproduce.
@@ -262,8 +262,8 @@ Open a [GitHub issue](https://github.com/HSSkyBoy/NyaZygisk/issues) with:
 ## Building
 
 ```sh
-git clone --recurse-submodules https://github.com/HSSkyBoy/NyaZygisk.git
-cd NyaZygisk
+git clone --recurse-submodules https://github.com/zennnez/KoZygisk.git
+cd KoZygisk
 ./gradlew zipRelease
 ```
 
@@ -271,8 +271,8 @@ See the [CI workflow](.github/workflows/ci.yml) for the required JDK, Android SD
 
 ## Community
 
-- Telegram channel: [@NyaZygisk](https://t.me/nyazygisk)
-- Bug reports: [GitHub Issues](https://github.com/HSSkyBoy/NyaZygisk/issues)
+- Telegram channel: [@KoZygisk](https://t.me/kozygisk)
+- Bug reports: [GitHub Issues](https://github.com/zennnez/KoZygisk/issues)
 
 ## Credits
 

@@ -27,7 +27,7 @@ using namespace std::string_view_literals;
 #ifdef WORK_DIRECTORY
 const char *const kWorkDirectory = STRINGIFY(WORK_DIRECTORY);
 #else
-const char *const kWorkDirectory = "/data/system_de/0/.nz";
+const char *const kWorkDirectory = "/data/system_de/kozygisk";
 #endif
 
 namespace {
@@ -56,7 +56,7 @@ void handle_interrupt(int /*sig*/) {
 }
 
 void print_usage(const char *tool_name) {
-    fprintf(stderr, "NyaZygisk Tracer %s\n", ZKSU_VERSION);
+    fprintf(stderr, "KoZygisk Tracer %s\n", ZKSU_VERSION);
     fprintf(stderr,
             "usage: %s trace <pid> [--spawn | --standalone | --recover | --system_server | "
             "--init-agent | --zn-other] | version\n",
@@ -130,7 +130,7 @@ int handle_trace(int argc, char **argv) {
     const char *target = mode == TraceMode::UNKNOWN ? "process" : "zygote";
     if (mode == TraceMode::SPAWN) {
         printf("reporting zygote restart...\n");
-        zygiskd::ZygoteRestart();
+        kozygiskd::ZygoteRestart();
     } else if (mode == TraceMode::STANDALONE) {
         printf("standalone mode: injecting into the running zygote...\n");
     } else if (mode == TraceMode::SYSTEM_SERVER) {
@@ -211,7 +211,7 @@ int main(int argc, char **argv) {
             init_arg.push_back('\x1f');
             init_arg.append(salt.data(), init_bridge::kSaltHexLen);
         }
-        zygiskd::Init(init_arg.c_str());
+        kozygiskd::Init(init_arg.c_str());
         std::vector<char *> trace_argv;
         trace_argv.reserve(static_cast<size_t>(argc - sub_idx + 1));
         trace_argv.push_back(argv[0]);
@@ -221,7 +221,7 @@ int main(int argc, char **argv) {
         return handle_trace(static_cast<int>(trace_argv.size()), trace_argv.data());
     }
     if (command == "version"sv) {
-        printf("NyaZygisk Tracer %s\n", ZKSU_VERSION);
+        printf("KoZygisk Tracer %s\n", ZKSU_VERSION);
         return EXIT_SUCCESS;
     }
 

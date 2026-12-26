@@ -10,7 +10,7 @@ void loadAllModules(unsigned char connect_retry = 1);
 // over `boot_fd` (received via SCM_RIGHTS without opening cp64/32.sock).
 bool loadModulesFromBootstrapFd(int boot_fd);
 
-// Returns true when any ZN module or ByteHook trampoline state requires libzygisk.so
+// Returns true when any ZN module or ByteHook trampoline state requires libkozygisk.so
 // to remain mapped across app specialization.
 bool hasResidentState();
 

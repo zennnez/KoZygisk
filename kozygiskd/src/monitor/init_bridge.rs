@@ -486,12 +486,12 @@ mod tests {
     #[test]
     fn fnv1a_abstract_socket_name_matches_cpp_protocol() {
         let salt = "0123456789abcdef0123456789abcdef";
-        let v2_name = select_event_socket_name("/data/system_de/0/.nz", salt, false);
+        let v2_name = select_event_socket_name("/data/system_de/kozygisk", salt, false);
         assert_eq!(v2_name, "5fc64b7f5a92fdac5eb33bb080992757");
         assert_eq!(v2_name.len(), 32);
         assert!(crate::utils::is_valid_salt_hex(&v2_name));
 
-        let legacy_name = select_event_socket_name("/data/system_de/0/.nz", salt, true);
+        let legacy_name = select_event_socket_name("/data/system_de/kozygisk", salt, true);
         assert_eq!(legacy_name, "sb_ev_2c60faf3474c6f76");
         assert_eq!(legacy_name.len(), 22);
     }

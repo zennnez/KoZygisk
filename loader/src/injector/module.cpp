@@ -126,11 +126,11 @@ bool ZygiskModule::valid() const {
     }
 }
 
-/* Zygisksu changed: Use own zygiskd */
-int ZygiskModule::connectCompanion() const { return zygiskd::ConnectCompanion(id); }
+/* Zygisksu changed: Use own kozygiskd */
+int ZygiskModule::connectCompanion() const { return kozygiskd::ConnectCompanion(id); }
 
-/* Zygisksu changed: Use own zygiskd */
-int ZygiskModule::getModuleDir() const { return zygiskd::GetModuleDir(id); }
+/* Zygisksu changed: Use own kozygiskd */
+int ZygiskModule::getModuleDir() const { return kozygiskd::GetModuleDir(id); }
 
 void ZygiskModule::setOption(zygisk::Option opt) {
     if (g_ctx == nullptr) return;
@@ -452,7 +452,7 @@ void ZygiskContext::fork_post() {
 
 /* Zygisksu changed: Load module fds */
 void ZygiskContext::run_modules_pre() {
-    auto ms = zygiskd::ReadModules();
+    auto ms = kozygiskd::ReadModules();
     auto size = ms.size();
     for (size_t i = 0; i < size; i++) {
         auto &m = ms[i];
@@ -565,15 +565,15 @@ void ZygiskContext::app_specialize_pre() {
         is_isolated_aid && uid == static_cast<uid_t>(args.app->uid);
 
     // Unresolved isolated processes (e.g. 99000..99999 without a stat-able app_data_dir)
-    // cannot be mapped back to an owning app UID, so avoid polling/polluting zygiskd's
+    // cannot be mapped back to an owning app UID, so avoid polling/polluting kozygiskd's
     // ProcessFlags cache: skip module loading (treat as excluded) and route directly into
     // the Clean mount namespace.
     if (!is_unresolved_isolated && (info_flags == 0 || uid != static_cast<uid_t>(args.app->uid))) {
-        info_flags = zygiskd::GetProcessFlags(uid);
+        info_flags = kozygiskd::GetProcessFlags(uid);
     }
     // Release the inherited RO SHM mapping as soon as UID flags are read so
     // module pre-hooks and app code never observe the SHM VMA in /proc/self/maps.
-    zygiskd::UnmapSharedMemory();
+    kozygiskd::UnmapSharedMemory();
 
     if ((info_flags & UNMOUNT_MASK) == UNMOUNT_MASK) {
         LOGV("[%s] is on the denylist", process);
@@ -644,9 +644,9 @@ void ZygiskContext::app_specialize_post() {
 }
 
 void ZygiskContext::server_specialize_pre() {
-    zygiskd::UnmapSharedMemory();
+    kozygiskd::UnmapSharedMemory();
     run_modules_pre();
-    zygiskd::SystemServerStarted();
+    kozygiskd::SystemServerStarted();
 }
 
 void ZygiskContext::server_specialize_post() { run_modules_post(); }
@@ -664,11 +664,11 @@ void ZygiskContext::nativeSpecializeAppProcess_pre() {
     }
     zn::initHookEngine();
     if (g_hook != nullptr && !g_hook->mount_ns_cached) {
-        // Cache from parent zygote rather than self so zygiskd never reads this
+        // Cache from parent zygote rather than self so kozygiskd never reads this
         // app process's /proc/<pid>/mountinfo (which would advance its inode ctime).
         const pid_t ppid = getppid();
         if (ppid > 1) {
-            if (auto clean_mounts = zygiskd::CacheMountNamespace(ppid)) {
+            if (auto clean_mounts = kozygiskd::CacheMountNamespace(ppid)) {
                 ScopedWipe wipe_mounts(*clean_mounts);
                 g_hook->mount_ns_cached = true;
                 scrub_bionic_mntbuf(*clean_mounts);
@@ -682,7 +682,7 @@ void ZygiskContext::nativeSpecializeAppProcess_pre() {
 
 void ZygiskContext::nativeSpecializeAppProcess_post() {
     LOGV("post specialize [%s]", process);
-    zygiskd::UnmapSharedMemory();
+    kozygiskd::UnmapSharedMemory();
     app_specialize_post();
 }
 
@@ -726,7 +726,7 @@ void ZygiskContext::nativeForkSystemServer_pre() {
 void ZygiskContext::nativeForkSystemServer_post() {
     if (is_child()) {
         LOGV("post forkSystemServer");
-        zygiskd::UnmapSharedMemory();
+        kozygiskd::UnmapSharedMemory();
         server_specialize_post();
     }
     fork_post();
@@ -785,7 +785,7 @@ HookContext::ScopedZygoteMountInit HookContext::enter_zygote_mount_init() noexce
 
 void HookContext::acquire_unshare_lock() {
     if (unshare_lock_fd) return;
-    unshare_lock_fd = zygiskd::AcquireUnshareLock();
+    unshare_lock_fd = kozygiskd::AcquireUnshareLock();
     if (!unshare_lock_fd) {
         LOGW("failed to acquire cross-zygote unshare lock; proceeding without serialization");
     }
@@ -795,7 +795,7 @@ void HookContext::release_unshare_lock() { unshare_lock_fd.reset(); }
 
 bool HookContext::cache_clean_mount_namespace() {
     if (mount_ns_cached) return true;
-    auto clean_mounts = zygiskd::CacheMountNamespace(getpid());
+    auto clean_mounts = kozygiskd::CacheMountNamespace(getpid());
     if (!clean_mounts) {
         return false;
     }
@@ -828,7 +828,7 @@ void ZygiskContext::nativeForkAndSpecialize_pre() {
 void ZygiskContext::nativeForkAndSpecialize_post() {
     if (is_child()) {
         LOGV("post forkAndSpecialize [%s]", process);
-        zygiskd::UnmapSharedMemory();
+        kozygiskd::UnmapSharedMemory();
         app_specialize_post();
     }
     fork_post();
@@ -839,7 +839,7 @@ void ZygiskContext::nativeForkAndSpecialize_post() {
 bool ZygiskContext::switch_to_clean_mount_namespace(bool is_child_zygote) {
     LOGV("switching to Clean mount namespace (is_child_zygote=%d)", is_child_zygote ? 1 : 0);
 
-    UniqueFd ns_fd = zygiskd::GetCleanMountNamespace(is_child_zygote);
+    UniqueFd ns_fd = kozygiskd::GetCleanMountNamespace(is_child_zygote);
     if (!ns_fd) {
         LOGW("Clean mount namespace unavailable or skipped (is_child_zygote=%d)",
              is_child_zygote ? 1 : 0);

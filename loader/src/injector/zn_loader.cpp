@@ -113,7 +113,7 @@ private:
     bool active_ = false;
 };
 
-bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker_fd,
+bool loadEntryCore(const kozygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker_fd,
                    bool report_to_daemon, bool* via_system, bool* unloaded_on_fail) {
     *via_system = false;
     *unloaded_on_fail = false;
@@ -121,7 +121,7 @@ bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker
                                   entry.lib_path.c_str());
     if (!lib) {
         LOGE("ZN: load %s (fd %d) failed", entry.lib_path.c_str(), entry.lib_fd.get());
-        if (report_to_daemon) zygiskd::ReportZnModule(entry.lib_path, false);
+        if (report_to_daemon) kozygiskd::ReportZnModule(entry.lib_path, false);
         return false;
     }
 
@@ -129,7 +129,7 @@ bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker
     if (!m || !m->onModuleLoaded) {
         LOGE("ZN: %s does not export zn_module", entry.lib_path.c_str());
         *unloaded_on_fail = modloader::Dlclose(lib);
-        if (report_to_daemon) zygiskd::ReportZnModule(entry.lib_path, false);
+        if (report_to_daemon) kozygiskd::ReportZnModule(entry.lib_path, false);
         return false;
     }
 
@@ -137,7 +137,7 @@ bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker
         LOGW("ZN: %s requires API version %d, supported 1..%d", entry.lib_path.c_str(),
              m->target_api_version, ZYGISK_NEXT_API_VERSION);
         *unloaded_on_fail = modloader::Dlclose(lib);
-        if (report_to_daemon) zygiskd::ReportZnModule(entry.lib_path, false);
+        if (report_to_daemon) kozygiskd::ReportZnModule(entry.lib_path, false);
         return false;
     }
 
@@ -179,7 +179,7 @@ bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker
                 .tv_usec = 0,
             };
             setsockopt(sv[0], SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-            if (zygiskd::RegisterZnCompanionBroker(entry.lib_path, sv[1])) {
+            if (kozygiskd::RegisterZnCompanionBroker(entry.lib_path, sv[1])) {
                 handle->companion_broker_fd = sv[0];
                 LOGI("ZN: registered HYOS companion broker fd=%d for %s", sv[0],
                      entry.lib_path.c_str());
@@ -200,19 +200,19 @@ bool loadEntryCore(const zygiskd::ZnPlanEntry& entry, UniqueFd precreated_broker
     LOGI("ZN: loading module %s (companion=%s, api=%d)", entry.lib_path.c_str(),
          entry.companion ? "yes" : "no", m->target_api_version);
     m->onModuleLoaded(handle, api);
-    if (report_to_daemon) zygiskd::ReportZnModule(entry.lib_path, true);
+    if (report_to_daemon) kozygiskd::ReportZnModule(entry.lib_path, true);
     return true;
 }
 
 }  // namespace
 
 // Boundary note: ZN modules are loaded pre-fork in Zygote (or in hyos_spawner) and
-// retain a raw pointer to our ZygiskNextAPI vtable inside libzygisk.so for the lifetime
+// retain a raw pointer to our ZygiskNextAPI vtable inside libkozygisk.so for the lifetime
 // of the child process. Even if a ZN module temporarily unhooks every PLT/inline entry,
 // it may still invoke api->pltHook / api->connectCompanion from a background thread at
-// any time, so g_zn_resident must keep libzygisk.so mapped to prevent UAF. When no ZN
+// any time, so g_zn_resident must keep libkozygisk.so mapped to prevent UAF. When no ZN
 // module was loaded (e.g. Denylist / Excluded app on a pure-Zygisk setup), both flags
-// stay false and libzygisk.so unmaps cleanly with zero residual VMAs.
+// stay false and libkozygisk.so unmaps cleanly with zero residual VMAs.
 bool hasResidentState() {
     return g_zn_resident.load(std::memory_order_acquire) || zn::hook::hasActiveHooks();
 }
@@ -223,7 +223,7 @@ void loadAllModules(unsigned char connect_retry) {
     LOGI("ZN: requesting boot plan for pid %d (name=%s, path=%s)", getpid(),
          proc_name.c_str(), proc_path.c_str());
 
-    auto plan = zygiskd::GetZnPlan(proc_name, proc_path, connect_retry);
+    auto plan = kozygiskd::GetZnPlan(proc_name, proc_path, connect_retry);
     LOGI("ZN: received %zu module(s) from daemon", plan.size());
 
     size_t system_loaded = 0;
@@ -288,7 +288,7 @@ bool loadModulesFromBootstrapFd(int boot_fd) {
     }
 
     struct BootItem {
-        zygiskd::ZnPlanEntry entry;
+        kozygiskd::ZnPlanEntry entry;
         UniqueFd broker_fd;
     };
     std::vector<BootItem> items;
@@ -311,7 +311,7 @@ bool loadModulesFromBootstrapFd(int boot_fd) {
             continue;
         }
         BootItem item;
-        item.entry = zygiskd::ZnPlanEntry(std::move(lib_path), companion != 0, lib_fd);
+        item.entry = kozygiskd::ZnPlanEntry(std::move(lib_path), companion != 0, lib_fd);
         item.broker_fd = UniqueFd(broker_fd);
         items.push_back(std::move(item));
     }

@@ -52,7 +52,7 @@ androidComponents.onVariants { variant ->
         group = "module"
         dependsOn(
             ":loader:assemble$variantCapped",
-            ":zygiskd:buildAndStrip$variantCapped",
+            ":kozygiskd:buildAndStrip$variantCapped",
         )
         into(moduleDir)
         from("${rootProject.projectDir}/README.md")
@@ -85,12 +85,12 @@ androidComponents.onVariants { variant ->
             filter<FixCrLfFilter>("eol" to FixCrLfFilter.CrLf.newInstance("lf"))
         }
         into("bin") {
-            from(project(":zygiskd").layout.buildDirectory.dir("intermediates/rust/$buildTypeLowered/jniLibs"))
-            include("**/zygiskd")
+            from(project(":kozygiskd").layout.buildDirectory.dir("intermediates/rust/$buildTypeLowered/jniLibs"))
+            include("**/kozygiskd")
         }
         into("lib") {
             from(project(":loader").layout.buildDirectory.dir("intermediates/stripped_native_libs/$variantLowered/strip${variantCapped}DebugSymbols/out/lib"))
-            include("**/libzygisk.so", "**/libzygisk_ptrace.so", "**/libsys_bridge.so")
+            include("**/libkozygisk.so", "**/libkozygisk_ptrace.so", "**/libsys_bridge.so")
         }
 
         doLast {

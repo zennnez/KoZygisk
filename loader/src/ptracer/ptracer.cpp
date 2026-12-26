@@ -50,7 +50,7 @@ namespace {
 bool read_local_config_value(const char *key, std::string &out) {
     out.clear();
     char tmp_path[256];
-    size_t tmp_len = zygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
+    size_t tmp_len = kozygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
     std::string path;
     if (tmp_len > 0) {
         path.assign(tmp_path, tmp_len);
@@ -497,7 +497,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
     }
 
     // State prepared upfront for TraceMode::ZN_OTHER before modifying target stack/regs.
-    std::vector<zygiskd::ZnPlanEntry> zn_plan;
+    std::vector<kozygiskd::ZnPlanEntry> zn_plan;
     std::vector<UniqueFd> zn_broker_fds;
     UniqueFd local_lib_fd;
     UniqueFd boot_host_fd;
@@ -517,7 +517,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
         zn_proc_name =
             (slash == std::string::npos) ? zn_proc_path : zn_proc_path.substr(slash + 1);
 
-        zn_plan = zygiskd::GetZnFilePlan(zn_proc_name, zn_proc_path, 5);
+        zn_plan = kozygiskd::GetZnFilePlan(zn_proc_name, zn_proc_path, 5);
         if (zn_plan.empty()) {
             LOGI("ZN_OTHER: no matching ZN modules for pid %d (%s), skipping", pid,
                  zn_proc_path.c_str());
@@ -555,7 +555,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
                 if (create_socketpair_in_ctx(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, bsv, target_ctx)) {
                     struct timeval tv{.tv_sec = 3, .tv_usec = 0};
                     setsockopt(bsv[0], SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-                    if (zygiskd::RegisterZnCompanionBroker(entry.lib_path, bsv[1])) {
+                    if (kozygiskd::RegisterZnCompanionBroker(entry.lib_path, bsv[1])) {
                         broker_client = bsv[0];
                     } else {
                         close(bsv[0]);
@@ -770,7 +770,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
         ScopedRemoteFd remote_lib_fd(pid, regs, close_fn_addr, ret_addr, received_fds[0]);
         remote_boot_fd = ScopedRemoteFd(pid, regs, close_fn_addr, ret_addr, received_fds[1]);
 
-        auto remote_lib_name = stack_cleaner.push(regs, "libzygisk.so");
+        auto remote_lib_name = stack_cleaner.push(regs, "libkozygisk.so");
         android_dlextinfo dlext{};
         dlext.flags = ANDROID_DLEXT_USE_LIBRARY_FD;
         dlext.library_fd = remote_lib_fd.get();
@@ -804,7 +804,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
             // Isolated Treble/APEX namespaces (e.g. [vendor] default) reject FD-backed loads
             // whose realpath lives under /data. Retry in a non-isolated SHARED clone of somain's
             // default namespace so DT_NEEDED lookup and vendor links stay intact, and subsequent
-            // DlopenMem calls from libzygisk.so inherit the same namespace.
+            // DlopenMem calls from libkozygisk.so inherit the same namespace.
             if (auto create_ns_fn =
                     find_linker_func_addr(pid, map, "__loader_android_create_namespace")) {
                 auto remote_ns_name = stack_cleaner.push(regs, "default");
@@ -1025,7 +1025,7 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
                 std::string reported_path = socket_utils::read_string(bfd);
                 if (reported_path.empty()) break;
                 uint8_t loaded = socket_utils::read_u8(bfd);
-                zygiskd::ReportZnModule(reported_path, loaded != 0);
+                kozygiskd::ReportZnModule(reported_path, loaded != 0);
             }
         });
 
@@ -1056,13 +1056,13 @@ static bool execute_remote_injection(int pid, struct user_regs_struct &regs, con
     }
 
     // Remotely call our entry(start_addr, block_size, path, mode) function
-    LOGI("calling the injector's entry function to initialize NyaZygisk");
+    LOGI("calling the injector's entry function to initialize KoZygisk");
     args.clear();
     args.push_back((uintptr_t) start_addr);
     args.push_back(block_size);
     std::array<char, 256> tmp_path{};
     ScopedWipe wipe_tmp(tmp_path);
-    const size_t tmp_len = zygiskd::GetTmpPath(tmp_path.data(), tmp_path.size());
+    const size_t tmp_len = kozygiskd::GetTmpPath(tmp_path.data(), tmp_path.size());
     uintptr_t remote_tmp_path = 0;
     if (tmp_len > 0) {
         if (mode == TraceMode::INIT_AGENT) {
@@ -1498,12 +1498,12 @@ static bool wait_for_process(int pid, int *status, bool honor_abort = false) {
 static bool perform_injection(int pid, TraceMode mode, bool *hooked,
                               bool *rollback_failed = nullptr) {
     char tmp_path[256];
-    size_t tmp_len = zygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
+    size_t tmp_len = kozygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
     std::string lib_path;
     if (tmp_len > 0) lib_path.assign(tmp_path, tmp_len);
     memset(tmp_path, 0, sizeof(tmp_path));
     lib_path += "/lib" LP_SELECT("", "64") "/";
-    lib_path += (mode == TraceMode::INIT_AGENT) ? init_bridge::kBridgeLibName : "libzygisk.so";
+    lib_path += (mode == TraceMode::INIT_AGENT) ? init_bridge::kBridgeLibName : "libkozygisk.so";
     bool process_started = mode == TraceMode::STANDALONE || mode == TraceMode::SYSTEM_SERVER ||
                            mode == TraceMode::INIT_AGENT;
 

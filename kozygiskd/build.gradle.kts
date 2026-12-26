@@ -141,17 +141,17 @@ listOf("Debug", "Release").forEach { variantCap ->
 
             // Strip each binary, keeping a detached debug-symbol file linked back via gnu-debuglink.
             abiToTriple.forEach { (abi, triple) ->
-                val built = File(targetDir, "$triple/$profileName/zygiskd")
-                if (!built.exists()) error("zygiskd binary not found for $abi at $built")
+                val built = File(targetDir, "$triple/$profileName/kozygiskd")
+                if (!built.exists()) error("kozygiskd binary not found for $abi at $built")
 
                 val abiDir = File(outJniDir, abi).apply { mkdirs() }
-                built.copyTo(File(abiDir, "zygiskd"), overwrite = true)
+                built.copyTo(File(abiDir, "kozygiskd"), overwrite = true)
 
-                val symbolPath = File(symbolDir, "$abi/zygiskd.debug")
+                val symbolPath = File(symbolDir, "$abi/kozygiskd.debug")
                 symbolPath.parentFile.mkdirs()
-                providers.exec { workingDir = abiDir; commandLine(objcopy.absolutePath, "--only-keep-debug", "zygiskd", symbolPath.absolutePath) }.result.get().assertNormalExitValue()
-                providers.exec { workingDir = abiDir; commandLine(strip.absolutePath, "--strip-all", "-R", ".comment", "zygiskd") }.result.get().assertNormalExitValue()
-                providers.exec { workingDir = abiDir; commandLine(objcopy.absolutePath, "--add-gnu-debuglink", symbolPath.absolutePath, "zygiskd") }.result.get().assertNormalExitValue()
+                providers.exec { workingDir = abiDir; commandLine(objcopy.absolutePath, "--only-keep-debug", "kozygiskd", symbolPath.absolutePath) }.result.get().assertNormalExitValue()
+                providers.exec { workingDir = abiDir; commandLine(strip.absolutePath, "--strip-all", "-R", ".comment", "kozygiskd") }.result.get().assertNormalExitValue()
+                providers.exec { workingDir = abiDir; commandLine(objcopy.absolutePath, "--add-gnu-debuglink", symbolPath.absolutePath, "kozygiskd") }.result.get().assertNormalExitValue()
             }
         }
     }

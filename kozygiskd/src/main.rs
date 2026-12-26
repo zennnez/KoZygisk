@@ -2,17 +2,17 @@
 
 //! Main entry point for the NeoZygisk daemon and its companion processes.
 //!
-//! # Zygiskd Architecture Overview
+//! # KoZygiskd Architecture Overview
 //!
 //! The daemon, injected applications, and companion processes are all distinct,
 //! separate processes. This diagram shows their interactions over time, focusing
 //! on how a direct connection is brokered between an App and a Companion.
 //!
 //! ```ascii
-//!                                   Zygiskd Architecture
+//!                                   KoZygiskd Architecture
 //!
 //! +---------------------------+                                 +-----------------------------+
-//! |      Zygiskd Daemon       |                                 |    App Process (Injected)   |
+//! |      KoZygiskd Daemon       |                                 |    App Process (Injected)   |
 //! +---------------------------+                                 +-----------------------------+
 //! |                           |                                 |                             |
 //! | 1. Scans /data/adb/modules|                                 |                             |
@@ -40,7 +40,7 @@
 //! |     Companion Process     |                |                                |
 //! +---------------------------+                |                                |
 //! |                           |                V                                |
-//! | <-[ 9. HANDOFF: Daemon  ]-+ (Zygiskd acts as broker, passing the FD)        |
+//! | <-[ 9. HANDOFF: Daemon  ]-+ (KoZygiskd acts as broker, passing the FD)        |
 //! |    [ passes the App's   ] |                                                 |
 //! |    [ connection FD here.] |                                                 |
 //! |                           |                                                 |
@@ -53,7 +53,7 @@
 //!
 //! ## Key Steps:
 //!
-//! 1.  **Scan & Load:** On startup, `zygiskd` discovers modules in `/data/adb/modules`.
+//! 1.  **Scan & Load:** On startup, `kozygiskd` discovers modules in `/data/adb/modules`.
 //! 2.  **Create Sealed Memfd:** It reads each module's library into a secure, immutable in-memory file (`memfd`).
 //! 3.  **Listen & Connect:** The daemon listens on a Unix socket. Zygisk code injected into a newly started application process connects to this socket.
 //! 4.  **Request Module FDs:** The app asks the daemon for the file descriptors of all active modules.
@@ -65,9 +65,9 @@
 //! 10. **Direct Connection:** The companion receives the file descriptor and now holds the other end of the app's original socket. It can now communicate directly with the app. The daemon's brokering job is complete, and it is no longer involved in their conversation. This handoff is efficient and seamless from the app's perspective.
 //!
 //! This binary has multiple modes of operation based on its command-line arguments:
-//! - No arguments: Starts the main `zygiskd` daemon, taking its work directory
+//! - No arguments: Starts the main `kozygiskd` daemon, taking its work directory
 //!   from the `TMP_PATH` environment variable.
-//! - `--workdir <path>`: Starts the main `zygiskd` daemon with an explicit work
+//! - `--workdir <path>`: Starts the main `kozygiskd` daemon with an explicit work
 //!   directory, bypassing the `TMP_PATH` environment variable.
 //! - `companion <fd>`: Starts a companion process for a Zygisk module.
 //! - `version`: Prints the daemon version.
@@ -85,7 +85,7 @@ mod stage;
 mod utils;
 mod zn_companion;
 mod zn_config;
-mod zygiskd;
+mod kozygiskd;
 
 use crate::constants::{DEFAULT_WORK_DIR, ZKSU_VERSION};
 use anyhow::Context;
@@ -105,7 +105,7 @@ fn select_log_tag<'a>(process_name: &'a str, subcmd: Option<&str>) -> &'a str {
     match subcmd {
         Some("monitor") => lp_select!("zygisk-monitor32", "zygisk-monitor64"),
         Some("nsdaemon") => lp_select!("zygisk-ns32", "zygisk-ns64"),
-        Some("ctl" | "status") => "zygisk-ctl",
+        Some("ctl" | "status") => "kozygisk-ctl",
         Some("stage") => "zygisk-stage",
         _ => process_name,
     }
@@ -114,15 +114,15 @@ fn select_log_tag<'a>(process_name: &'a str, subcmd: Option<&str>) -> &'a str {
 /// Parses command-line arguments and dispatches to the correct logic.
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let arg0 = args.first().map(String::as_str).unwrap_or("zygiskd");
-    let process_name = arg0.rsplit('/').next().unwrap_or("zygiskd");
+    let arg0 = args.first().map(String::as_str).unwrap_or("kozygiskd");
+    let process_name = arg0.rsplit('/').next().unwrap_or("kozygiskd");
 
     let (workdir_opt, rest): (Option<&str>, &[String]) =
         if args.get(1).map(String::as_str) == Some("--workdir") {
             let Some(dir) = args.get(2).map(String::as_str) else {
                 init_android_logger(process_name);
                 error!(
-                    "Usage: zygiskd [--workdir <path>] [monitor | nsdaemon <fd> [init|respawn] | stage <name> | ctl <action> | status | companion <fd> | zn-companion <lib> <fd> | version | root]"
+                    "Usage: kozygiskd [--workdir <path>] [monitor | nsdaemon <fd> [init|respawn] | stage <name> | ctl <action> | status | companion <fd> | zn-companion <lib> <fd> | version | root]"
                 );
                 std::process::exit(1);
             };
@@ -140,7 +140,7 @@ fn main() {
     match subcmd {
         None => {
             if let Err(e) = main_daemon_entry(workdir_opt) {
-                error!("Zygiskd daemon failed: {:?}", e);
+                error!("KoZygiskd daemon failed: {:?}", e);
             }
         }
         Some("monitor") => {
@@ -208,7 +208,7 @@ fn main() {
             _ => error!("ZN companion: Missing lib_path or fd argument."),
         },
         Some("version") => {
-            println!("NyaZygisk daemon {}", ZKSU_VERSION);
+            println!("KoZygisk daemon {}", ZKSU_VERSION);
         }
         Some("root") => {
             root_impl::setup();
@@ -242,8 +242,8 @@ fn main_daemon_entry(tmp_path: Option<&str>) -> anyhow::Result<()> {
     // Detect and globally set the root implementation.
     root_impl::setup();
     log::info!("Current root implementation: {:?}", root_impl::get());
-    // NyaZygisk owns mount cleanup for app processes. Keep the root solution from
+    // KoZygisk owns mount cleanup for app processes. Keep the root solution from
     // performing the same work independently before our namespace policy runs.
     root_impl::take_over_umount();
-    zygiskd::main(tmp_path, self_exe)
+    kozygiskd::main(tmp_path, self_exe)
 }

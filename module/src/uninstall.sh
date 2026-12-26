@@ -10,5 +10,5 @@ rm -f -- /data/adb/service.d/.nz_cleanup.sh
 if [ -f "$MODDIR/cleanup.sh" ]; then
   sh "$MODDIR/cleanup.sh"
 else
-  rm -rf -- /data/system/nyazygisk /data/system_de/nyazygisk
+  rm -rf -- /data/system/kozygisk /data/system_de/kozygisk
 fi

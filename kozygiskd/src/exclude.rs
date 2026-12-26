@@ -289,7 +289,7 @@ android.system 1000 0 /data/system platform:privapp none
     #[test]
     fn stamp_detects_len_change_and_preserves_cache_on_non_not_found_errors() {
         let dir = std::env::temp_dir().join(format!(
-            "nyazygisk_exclude_stamp_test_{}",
+            "kozygisk_exclude_stamp_test_{}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&dir);

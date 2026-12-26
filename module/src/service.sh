@@ -6,10 +6,10 @@ if [ ! -f /data/adb/service.d/.nz_cleanup.sh ] && [ -f "$MODDIR/cleanup.sh" ]; t
     chmod 0755 /data/adb/service.d/.nz_cleanup.sh 2>/dev/null || true
   fi
 fi
-if [ -x "$MODDIR/bin/zygiskd64" ]; then
-  exec "$MODDIR/bin/zygiskd64" stage service "$@"
-elif [ -x "$MODDIR/bin/zygiskd32" ]; then
-  exec "$MODDIR/bin/zygiskd32" stage service "$@"
+if [ -x "$MODDIR/bin/kozygiskd64" ]; then
+  exec "$MODDIR/bin/kozygiskd64" stage service "$@"
+elif [ -x "$MODDIR/bin/kozygiskd32" ]; then
+  exec "$MODDIR/bin/kozygiskd32" stage service "$@"
 fi
-log -p e -t "zygisk-sh" "service: zygiskd binary not found or not executable in $MODDIR/bin"
+log -p e -t "kozygisk-sh" "service: kozygiskd binary not found or not executable in $MODDIR/bin"
 exit 1

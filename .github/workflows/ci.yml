@@ -37,10 +37,10 @@ jobs:
           rustup toolchain install nightly --profile minimal --no-self-update
           rustup override set nightly
 
-      - name: Run zygiskd host unit tests
+      - name: Run kozygiskd host unit tests
         run: |
           set -euo pipefail
-          cargo +nightly test --manifest-path zygiskd/Cargo.toml
+          cargo +nightly test --manifest-path kozygiskd/Cargo.toml
 
       - name: Run C++23 ASan/UBSan host unit tests
         run: |
@@ -108,16 +108,16 @@ jobs:
               assert(relr_addrs[2] == 0x21000 + 3 * sizeof(ElfW(Addr)));
 
               // 3. ObfuscatedString decode + ScopedWipe
-              constexpr ObfuscatedString kTestStr("nyazygisk-test", 0x3d);
+              constexpr ObfuscatedString kTestStr("kozygisk-test", 0x3d);
               char buf[kTestStr.size()] = {};
               {
                   ScopedWipe wipe(buf);
-                  assert(kTestStr.decode(buf) == "nyazygisk-test");
+                  assert(kTestStr.decode(buf) == "kozygisk-test");
               }
               for (char c : buf) assert(c == 0);
 
               // 4. Bit-for-bit Rust/C++ FNV-1a domain-separated socket vectors
-              constexpr std::string_view kWork = "/data/system_de/0/.nz";
+              constexpr std::string_view kWork = "/data/system_de/kozygisk";
               constexpr std::string_view kSalt = "0123456789abcdef0123456789abcdef";
               assert(init_bridge::fnv1a64_domain("d64a", kWork, kSalt) == 0x199b72ba5b762043ULL);
               assert(init_bridge::fnv1a64_domain("d64b", kWork, kSalt) == 0xaa9d7005b65cf098ULL);
@@ -205,7 +205,7 @@ jobs:
           import sys
 
           roots = [
-              Path("zygiskd/src"),
+              Path("kozygiskd/src"),
               Path("loader/src/common"),
               Path("loader/src/include"),
               Path("loader/src/init_bridge"),
@@ -305,7 +305,7 @@ jobs:
           rustup target add armv7-linux-androideabi
 
       - name: Install cargo-ndk
-        # The zygiskd build invokes `cargo ndk` to cross-compile the daemon.
+        # The kozygiskd build invokes `cargo ndk` to cross-compile the daemon.
         # Intentionally unpinned: the build uses the `--platform` flag, which is
         # stable across cargo-ndk releases. Prebuilt binary avoids a source build.
         uses: taiki-e/install-action@v2
@@ -320,7 +320,7 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: zygiskd -> build/rust/target
+          workspaces: kozygiskd -> build/rust/target
 
       # ====================================================================
       # 2. CONFIGURE AND BUILD
@@ -335,8 +335,8 @@ jobs:
         if: success()
         id: prepare_artifacts
         run: |
-          RELEASE_ZIP=$(find module/build/outputs/release -type f -name 'NyaZygisk-v*-release.zip')
-          DEBUG_ZIP=$(find module/build/outputs/release -type f -name 'NyaZygisk-v*-debug.zip')
+          RELEASE_ZIP=$(find module/build/outputs/release -type f -name 'KoZygisk-v*-release.zip')
+          DEBUG_ZIP=$(find module/build/outputs/release -type f -name 'KoZygisk-v*-debug.zip')
 
           RELEASE_NAME=$(basename "$RELEASE_ZIP" .zip)
           DEBUG_NAME=$(basename "$DEBUG_ZIP" .zip)
@@ -373,13 +373,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-symbols
-          path: zygiskd/build/symbols/release/
+          path: kozygiskd/build/symbols/release/
 
       - name: Upload Debug Symbols
         uses: actions/upload-artifact@v4
         with:
           name: debug-symbols
-          path: zygiskd/build/symbols/debug/
+          path: kozygiskd/build/symbols/debug/
 
       - name: Publish artifacts to Telegram
         if: >-
@@ -391,7 +391,7 @@ jobs:
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
           RELEASE_ZIP: ${{ steps.prepare_artifacts.outputs.RELEASE_ZIP }}
-          TITLE: NyaZygisk
+          TITLE: KoZygisk
           VERSION: ${{ github.run_number }}
           BRANCH: ${{ github.ref_name }}
           COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}

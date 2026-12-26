@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Automated Release binary and ZIP integrity audit for NyaZygisk.
+"""Automated Release binary and ZIP integrity audit for KoZygisk.
 
 Verifies:
 1. Every packaged file in a Release ZIP (or unpacked artifact dir) has a valid `.sha256` sidecar.
 2. `sepolicy.rule` contains zero semicolons (`;`), zero `*` wildcards, and zero `#` comment lines.
-3. All 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`) ship `zygiskd`, `libzygisk.so`,
-   `libsys_bridge.so`, and `libzygisk_ptrace.so`.
+3. All 4 ABIs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`) ship `kozygiskd`, `libkozygisk.so`,
+   `libsys_bridge.so`, and `libkozygisk_ptrace.so`.
 4. All 64-bit ELF binaries (`arm64-v8a`, `x86_64`, `riscv64`) have `PT_LOAD` alignment >= 0x4000
    (Android 15+ 16 KiB page compliance).
 5. All 4 binaries across all 4 ABIs expose both `DT_HASH` and `DT_GNU_HASH` (`--hash-style=both`).
-6. `libzygisk.so` across all 4 ABIs has:
+6. `libkozygisk.so` across all 4 ABIs has:
    - `DT_SONAME == [libandroid_compat.so]`
    - 0 `PT_TLS` program headers and 0 `emutls` symbols (prevents dangling TLS/emutls keys after munmap)
    - 0 forbidden mount imports (`umount`, `umount2`, `mount`) in dynsym UND and relocations
@@ -36,7 +36,7 @@ FORBIDDEN_MOUNT_SYMS = frozenset(("umount", "umount2", "mount"))
 EXPECTED_ZYGISK_SONAME = "libandroid_compat.so"
 FORBIDDEN_ZYGISK_STRINGS = (
     b"LSPlt",
-    b"libzygisk.so",
+    b"libkozygisk.so",
     b"APatch",
     b"APATCH",
     b"kpatch",
@@ -268,10 +268,10 @@ def audit_release_dir(root: Path, readelf: str, skip_sha256: bool) -> list[str]:
 
     for abi in ALL_ABIS:
         binaries = (
-            (root / "bin" / abi / "zygiskd", False),
-            (root / "lib" / abi / "libzygisk.so", True),
+            (root / "bin" / abi / "kozygiskd", False),
+            (root / "lib" / abi / "libkozygisk.so", True),
             (root / "lib" / abi / "libsys_bridge.so", False),
-            (root / "lib" / abi / "libzygisk_ptrace.so", False),
+            (root / "lib" / abi / "libkozygisk_ptrace.so", False),
         )
         for bin_path, is_libzygisk in binaries:
             if not bin_path.is_file():
@@ -294,7 +294,7 @@ def audit_release_dir(root: Path, readelf: str, skip_sha256: bool) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Audit a NyaZygisk Release ZIP or unpacked artifact directory.")
+    parser = argparse.ArgumentParser(description="Audit a KoZygisk Release ZIP or unpacked artifact directory.")
     parser.add_argument("target", help="Path to Release ZIP or unpacked artifact directory")
     parser.add_argument("--readelf", default=None, help="Explicit path to llvm-readelf / readelf")
     parser.add_argument("--skip-sha256", action="store_true", help="Skip .sha256 sidecar verification")
@@ -305,7 +305,7 @@ def main() -> int:
 
     target = Path(args.target)
     if target.is_file() and zipfile.is_zipfile(target):
-        with tempfile.TemporaryDirectory(prefix="nyazygisk_audit_") as tmp_dir:
+        with tempfile.TemporaryDirectory(prefix="kozygisk_audit_") as tmp_dir:
             root = Path(tmp_dir)
             with zipfile.ZipFile(target, "r") as zf:
                 zf.extractall(root)

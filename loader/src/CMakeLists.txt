@@ -21,8 +21,8 @@ add_library(common STATIC ${COMMON_SRC_LIST})
 target_include_directories(common PRIVATE include external/lzma)
 target_link_libraries(common log lzma)
 
-# Quiet build of `common` for libzygisk.so in Release: strips injector format strings
-# and LOG_TAG while keeping full logging in `common` for libzygisk_ptrace.so.
+# Quiet build of `common` for libkozygisk.so in Release: strips injector format strings
+# and LOG_TAG while keeping full logging in `common` for libkozygisk_ptrace.so.
 add_library(common_injector STATIC ${COMMON_SRC_LIST})
 target_include_directories(common_injector PRIVATE include external/lzma)
 target_compile_definitions(common_injector PRIVATE $<$<NOT:$<CONFIG:Debug>>:ZYGISK_INJECTOR_NO_LOG>)
@@ -37,40 +37,40 @@ target_compile_definitions(modlinker PRIVATE $<$<NOT:$<CONFIG:Debug>>:ZYGISK_INJ
 target_link_libraries(modlinker log)
 
 aux_source_directory(injector INJECTOR_SRC_LIST)
-add_library(zygisk SHARED ${INJECTOR_SRC_LIST})
-# Suppress CMake's automatic -Wl,-soname,libzygisk.so (emitted after LINK_OPTIONS)
-# so our neutral DT_SONAME below is the sole SONAME while the output file stays libzygisk.so.
+add_library(kozygisk SHARED ${INJECTOR_SRC_LIST})
+# Suppress CMake's automatic -Wl,-soname,libkozygisk.so (emitted after LINK_OPTIONS)
+# so our neutral DT_SONAME below is the sole SONAME while the output file stays libkozygisk.so.
 set_target_properties(zygisk PROPERTIES NO_SONAME ON)
-target_compile_options(zygisk PRIVATE -Wno-invalid-offsetof -Wno-unused-private-field)
+target_compile_options(kozygisk PRIVATE -Wno-invalid-offsetof -Wno-unused-private-field)
 target_compile_definitions(zygisk PRIVATE $<$<NOT:$<CONFIG:Debug>>:ZYGISK_INJECTOR_NO_LOG>)
-target_include_directories(zygisk PRIVATE include external/lzma linker)
-target_link_libraries(zygisk log common_injector modlinker lsplt_static lzma)
-target_link_options(zygisk PRIVATE "-Wl,--as-needed" "-Wl,--hash-style=both" "-Wl,-soname,libandroid_compat.so")
+target_include_directories(kozygisk PRIVATE include external/lzma linker)
+target_link_libraries(kozygisk log common_injector modlinker lsplt_static lzma)
+target_link_options(kozygisk PRIVATE "-Wl,--as-needed" "-Wl,--hash-style=both" "-Wl,-soname,libandroid_compat.so")
 if(NOT ANDROID_ABI STREQUAL "riscv64")
-    target_include_directories(zygisk PRIVATE external/dobby/include external/bhook/bytehook/src/main/cpp/include)
-    target_link_libraries(zygisk dobby bytehook_static yukiplt_static)
+    target_include_directories(kozygisk PRIVATE external/dobby/include external/bhook/bytehook/src/main/cpp/include)
+    target_link_libraries(kozygisk dobby bytehook_static yukiplt_static)
 else()
-    target_include_directories(zygisk PRIVATE external/rv64hook/compat)
-    target_link_libraries(zygisk rv64hook-static)
+    target_include_directories(kozygisk PRIVATE external/rv64hook/compat)
+    target_link_libraries(kozygisk rv64hook-static)
 endif()
 
-add_executable(libzygisk_ptrace.so
+add_executable(libkozygisk_ptrace.so
     ptracer/main.cpp
     ptracer/ptracer.cpp
     ptracer/utils.cpp
 )
-target_include_directories(libzygisk_ptrace.so PRIVATE include)
-target_link_libraries(libzygisk_ptrace.so log common)
+target_include_directories(libkozygisk_ptrace.so PRIVATE include)
+target_link_libraries(libkozygisk_ptrace.so log common)
 # Keep both hash formats for compatibility with Android 17's linker.
-target_link_options(libzygisk_ptrace.so PRIVATE "-Wl,--hash-style=both")
+target_link_options(libkozygisk_ptrace.so PRIVATE "-Wl,--hash-style=both")
 
 # Android 15+ devices may use 16 KiB base pages. Align every 64-bit ELF
 # segment to that boundary; otherwise an RX/RW segment transition can share a
 # kernel page and turn valid text into non-executable memory at runtime.
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(NYA_16K_LINK_OPTIONS "-Wl,-z,max-page-size=16384")
-    target_link_options(zygisk PRIVATE ${NYA_16K_LINK_OPTIONS})
-    target_link_options(libzygisk_ptrace.so PRIVATE ${NYA_16K_LINK_OPTIONS})
+    target_link_options(kozygisk PRIVATE ${NYA_16K_LINK_OPTIONS})
+    target_link_options(libkozygisk_ptrace.so PRIVATE ${NYA_16K_LINK_OPTIONS})
 else()
     set(NYA_16K_LINK_OPTIONS "")
 endif()
@@ -80,7 +80,7 @@ target_include_directories(sys_bridge PRIVATE include)
 target_compile_options(sys_bridge PRIVATE -fno-lto -fvisibility=hidden -fvisibility-inlines-hidden -fno-exceptions -fno-rtti)
 target_link_options(sys_bridge PRIVATE -fno-lto -nostdlib++ "-Wl,--as-needed" "-Wl,--hash-style=both" ${NYA_16K_LINK_OPTIONS})
 if(ANDROID_ABI STREQUAL "arm64-v8a")
-    foreach(_bt_target common common_injector modlinker zygisk libzygisk_ptrace.so sys_bridge)
+    foreach(_bt_target common common_injector modlinker kozygisk libkozygisk_ptrace.so sys_bridge)
         target_compile_options(${_bt_target} PRIVATE -mbranch-protection=standard)
     endforeach()
 endif()

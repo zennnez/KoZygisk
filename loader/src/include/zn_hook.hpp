@@ -27,7 +27,7 @@ void afterForkParent();
 void afterForkChild();
 
 // True if ByteHook was initialized or any inline/PLT hook chain is active
-// (so libzygisk.so and its dispatch stubs must stay mapped).
+// (so libkozygisk.so and its dispatch stubs must stay mapped).
 bool hasActiveHooks();
 
 // Reclaims idle YukiPLT storage if YukiPLT was initialized in this process and

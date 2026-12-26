@@ -5,7 +5,7 @@
     clippy::panic
 )]
 
-//! Per-ABI Zygote & `zygiskd` lifecycle manager, crash-loop guard, and live `rearm` coordinator.
+//! Per-ABI Zygote & `kozygiskd` lifecycle manager, crash-loop guard, and live `rearm` coordinator.
 
 use crate::constants::{
     DaemonSocketAction, RearmResult, TRACE_DEFERRED, TRACE_MAPPED_ONLY, TRACE_OK,
@@ -57,14 +57,14 @@ impl ZygoteAbiManager {
             "/system/bin/app_process32"
         };
         let tracer_path = module_dir.join(if is_64bit {
-            "bin/zygisk-ptrace64"
+            "bin/kozygisk-ptrace64"
         } else {
-            "bin/zygisk-ptrace32"
+            "bin/kozygisk-ptrace32"
         });
         let daemon_path = module_dir.join(if is_64bit {
-            "bin/zygiskd64"
+            "bin/kozygiskd64"
         } else {
-            "bin/zygiskd32"
+            "bin/kozygiskd32"
         });
         let cp_sock_name = crate::utils::daemon_socket_name_for_abi_with_salt(
             &work_dir.to_string_lossy(),
@@ -198,7 +198,7 @@ impl ZygoteAbiManager {
                 || self.zygote_pids.contains(&pid)
                 || self.is_pending_injection(pid)
                 || get_tracer_pid(pid) != 0
-                || has_library_mapped(pid, "libzygisk.so")
+                || has_library_mapped(pid, "libkozygisk.so")
             {
                 continue;
             }
@@ -220,7 +220,7 @@ impl ZygoteAbiManager {
         self.crash_count >= CRASH_LOOP_RETRY_COUNT
     }
 
-    /// Ensures `zygiskd{64,32}` is alive, returning `(daemon_running, newly_started)`.
+    /// Ensures `kozygiskd{64,32}` is alive, returning `(daemon_running, newly_started)`.
     pub fn ensure_daemon_created(&mut self) -> (bool, bool) {
         let mut started = false;
         if self.status.daemon_pid != -1 {
@@ -306,7 +306,7 @@ impl ZygoteAbiManager {
         let mut last_err = None;
         for attempt in 0..5u8 {
             if attempt > 0 {
-                log::warn!("retrying to connect to zygiskd for RefreshModules, sleep 1s");
+                log::warn!("retrying to connect to kozygiskd for RefreshModules, sleep 1s");
                 thread::sleep(Duration::from_secs(1));
             }
             match crate::utils::connect_abstract_stream(&self.cp_sock_name) {
@@ -466,7 +466,7 @@ impl ZygoteAbiManager {
         let mut any_failed = false;
 
         for pid in live_zygotes {
-            if self.zygote_pids.contains(&pid) || has_library_mapped(pid, "libzygisk.so") {
+            if self.zygote_pids.contains(&pid) || has_library_mapped(pid, "libkozygisk.so") {
                 log::info!("rearm: zygote (pid {}) is already injected, skipping", pid);
                 self.zygote_pids.insert(pid);
                 hooked_any = true;

@@ -3,22 +3,22 @@
 #include <errno.h>
 
 #if defined(ZYGISK_INJECTOR_NO_LOG) || defined(LOG_DISABLED)
-[[gnu::format(printf, 1, 2)]] static inline void nyazygisk_discard_log(const char*, ...) noexcept {}
+[[gnu::format(printf, 1, 2)]] static inline void kozygisk_discard_log(const char*, ...) noexcept {}
 
-#define NYAZYGISK_NOOP_LOG(fmt, ...)                                                               \
+#define KOZYGISK_NOOP_LOG(fmt, ...)                                                               \
     do {                                                                                           \
         if (false) {                                                                               \
-            nyazygisk_discard_log(fmt __VA_OPT__(, ) __VA_ARGS__);                                 \
+            kozygisk_discard_log(fmt __VA_OPT__(, ) __VA_ARGS__);                                 \
         }                                                                                          \
     } while (0)
 
-#define LOGD(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define LOGV(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define LOGI(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define LOGW(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define LOGE(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define LOGF(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
-#define PLOGE(fmt, ...) NYAZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGD(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGV(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGI(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGW(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGE(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define LOGF(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
+#define PLOGE(fmt, ...) KOZYGISK_NOOP_LOG(fmt __VA_OPT__(, ) __VA_ARGS__)
 #else
 #include <android/log.h>
 #include <string.h>

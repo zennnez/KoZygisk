@@ -148,21 +148,21 @@ int api_connectCompanion(void* handle) {
         return -1;
     }
     if (h->companion_broker_fd >= 0) {
-        int fd = zygiskd::ConnectZnCompanionViaBroker(h->companion_broker_fd);
+        int fd = kozygiskd::ConnectZnCompanionViaBroker(h->companion_broker_fd);
         if (fd >= 0) return fd;
         // Specialized app children cannot connect to cp64.sock (blocked by both
         // SEPolicy and 0550 workdir DAC), so fail closed without noisy AVC denials.
         if (hyosInChild()) return -1;
     }
-    // TraceMode::ZN_OTHER never calls zygiskd::Init(path), so GetTmpPath() is empty
+    // TraceMode::ZN_OTHER never calls kozygiskd::Init(path), so GetTmpPath() is empty
     // and direct cp64.sock fallback would attempt to connect to "/cp64.sock".
     char tmp_path[256];
-    size_t tmp_len = zygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
+    size_t tmp_len = kozygiskd::GetTmpPath(tmp_path, sizeof(tmp_path));
     wipe_buffer(tmp_path);
     if (tmp_len == 0) {
         return -1;
     }
-    return zygiskd::ConnectZnCompanion(h->lib_path);
+    return kozygiskd::ConnectZnCompanion(h->lib_path);
 }
 
 // Route HYOS fallback inline hooks through the chain manager so ZN modules
@@ -342,7 +342,7 @@ int hyosSetnameHook(pthread_t thread, const char* name) {
 
 // Protected by zn::hook's pltMutex(), held continuously from hyosAtForkPrepare()
 // through hyosAtForkParent() / hyosAtForkChild(). Do NOT use TLS keywords here
-// (avoids pulling compiler-rt emutls into libzygisk.so).
+// (avoids pulling compiler-rt emutls into libkozygisk.so).
 bool g_hyos_yuki_fork_armed = false;
 
 void hyosAtForkPrepare() {

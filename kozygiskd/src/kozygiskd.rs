@@ -1,6 +1,6 @@
-// src/zygiskd.rs
+// src/kozygiskd.rs
 
-//! The core logic for the Zygisk daemon (`zygiskd`).
+//! The core logic for the Zygisk daemon (`kozygiskd`).
 //!
 //! This module is responsible for:
 //! - Initializing paths and communication channels.
@@ -286,9 +286,9 @@ impl Drop for SharedShm {
     }
 }
 
-/// The main function for the zygiskd daemon.
+/// The main function for the kozygiskd daemon.
 pub fn main(tmp_path: Option<&str>, self_exe: PathBuf) -> Result<()> {
-    info!("Welcome to NyaZygisk ({}) !", ZKSU_VERSION);
+    info!("Welcome to KoZygisk ({}) !", ZKSU_VERSION);
 
     initialize_globals(tmp_path, self_exe)?;
     // Lenient at startup where a refresh is strict: the daemon serves the heartbeat, the
@@ -595,7 +595,7 @@ fn initialize_globals(tmp_path: Option<&str>, self_exe: PathBuf) -> Result<()> {
     let ret = unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
     if ret != 0 {
         bail!(
-            "Another zygiskd instance already holds {}: {}",
+            "Another kozygiskd instance already holds {}: {}",
             lock_path,
             Error::last_os_error()
         );
@@ -1058,7 +1058,7 @@ fn daemon_exe_path() -> PathBuf {
         .get()
         .cloned()
         .or_else(|| std::env::args().next().map(PathBuf::from))
-        .unwrap_or_else(|| PathBuf::from("zygiskd"))
+        .unwrap_or_else(|| PathBuf::from("kozygiskd"))
 }
 
 /// Spawns a companion process for a module: this binary re-executed as
@@ -1072,7 +1072,7 @@ fn spawn_companion(context: &AppContext, name: &str, lib_fd: RawFd) -> Result<Op
     let nice_name = self_exe
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("zygiskd");
+        .unwrap_or("kozygiskd");
 
     let companion_fd = companion_sock.as_raw_fd();
     let mut command = Command::new(&self_exe);
@@ -1848,7 +1848,7 @@ fn spawn_zn_companion(context: &AppContext, lib_path: &Path) -> Result<Option<Un
     let companion_fd = companion_sock.as_raw_fd();
     let mut command = Command::new(&self_exe);
     command
-        .arg0("zygiskd-zn-companion")
+        .arg0("kozygiskd-zn-companion")
         .arg("zn-companion")
         .arg(lib_path)
         .arg(companion_fd.to_string());
@@ -2764,7 +2764,7 @@ mod watcher_tests {
 
     #[test]
     fn inotify_tracks_atomic_renames_and_dir_removal() {
-        let base = std::env::temp_dir().join(format!("nyazygisk_inotify_test_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("kozygisk_inotify_test_{}", std::process::id()));
         let cfg_dir = base.join("work");
         let pkg_dir = base.join("system");
         let adb_dir = base.join("adb");
@@ -2918,7 +2918,7 @@ mod memfd_fallback_tests {
     #[test]
     fn unlinked_library_fallback_is_readable_unlinked_and_readonly() {
         let base = std::env::temp_dir().join(format!(
-            "nyazygisk_memfd_lib_test_{}",
+            "kozygisk_memfd_lib_test_{}",
             std::process::id()
         ));
         let tmp_dir = base.join("work");
@@ -2960,7 +2960,7 @@ mod memfd_fallback_tests {
     #[test]
     fn unlinked_shm_fallback_shares_updates_and_denies_client_write() {
         let base = std::env::temp_dir().join(format!(
-            "nyazygisk_memfd_shm_test_{}",
+            "kozygisk_memfd_shm_test_{}",
             std::process::id()
         ));
         let tmp_dir = base.join("work");
@@ -3037,7 +3037,7 @@ mod memfd_fallback_tests {
     #[test]
     fn concurrent_staged_library_fd_no_race_or_basename_collision() {
         let base = std::env::temp_dir().join(format!(
-            "nyazygisk_zn_stage_test_{}",
+            "kozygisk_zn_stage_test_{}",
             std::process::id()
         ));
         let mod_a = base.join("mod_a");
@@ -3126,7 +3126,7 @@ mod memfd_fallback_tests {
         assert!(!is_stale_zn_lib_staging_name("0123456789abcdef_foo.so"));
 
         let base = std::env::temp_dir().join(format!(
-            "nyazygisk_stale_sweep_test_{}",
+            "kozygisk_stale_sweep_test_{}",
             std::process::id()
         ));
         let work = base.join("work");

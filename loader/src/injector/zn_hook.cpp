@@ -40,7 +40,7 @@ namespace zn::hook {
 namespace {
 
 // Heap-allocate hook mutexes via lock-free atomic CAS so anonymous_memory mremap
-// of libzygisk.so's .data/.bss VMA can never tear a live FUTEX_PRIVATE word.
+// of libkozygisk.so's .data/.bss VMA can never tear a live FUTEX_PRIVATE word.
 std::mutex& getHeapMutex(std::atomic<std::mutex*>& slot) {
     std::mutex* m = slot.load(std::memory_order_acquire);
     if (m != nullptr) return *m;
@@ -426,7 +426,7 @@ struct UnhookCowDiscardCtx {
 
 // Plain file-scope state (protected by inlineMutex() across all reads/writes).
 // Do NOT use TLS keywords here: Android minSdk < 29 pulls in compiler-rt emutls,
-// which registers a process-wide pthread_key destructor inside libzygisk.so .text
+// which registers a process-wide pthread_key destructor inside libkozygisk.so .text
 // that dangles and can SIGSEGV on thread exit after musttail munmap().
 UnhookCowDiscardCtx g_unhook_cow_ctx{};
 bool g_dobby_patch_ok = true;
@@ -996,7 +996,7 @@ void afterForkChild() {
 bool hasActiveHooks() {
 #ifndef __riscv
     // Once bytehook_init() succeeds, ByteHook installs process-global hub/signal state
-    // backed by code and data inside libzygisk.so; unmapping libzygisk.so afterwards
+    // backed by code and data inside libkozygisk.so; unmapping libkozygisk.so afterwards
     // would leave dangling global handlers even after individual stubs are unhooked.
     if (g_bytehook_init_result == 0) return true;
 #endif

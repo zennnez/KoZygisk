@@ -193,7 +193,7 @@ void* run_system_server_hooks(void*) {
 
     // The daemon hands the Clean namespace snapshot to specializing apps, and takes it
     // from system_server before any module's preServerSpecialize mutates mounts.
-    static_cast<void>(zygiskd::CacheMountNamespace(getpid(), /*capture_snapshot=*/false));
+    static_cast<void>(kozygiskd::CacheMountNamespace(getpid(), /*capture_snapshot=*/false));
 
     // 4. Trigger the Zygisk API lifecycle
     auto clear_pending_exception = [env]() {
@@ -215,7 +215,7 @@ void* run_system_server_hooks(void*) {
     {
         std::array<char, 256> tmp_path{};
         ScopedWipe wipe_tmp(tmp_path);
-        if (zygiskd::GetTmpPath(tmp_path.data(), tmp_path.size()) > 0) {
+        if (kozygiskd::GetTmpPath(tmp_path.data(), tmp_path.size()) > 0) {
             clean_linker_trace(tmp_path.data(), 1, 0, true);
         }
     }

@@ -200,7 +200,7 @@ impl StatusTracker {
         }
         mod_prop_text.push_str("description=[Monitor: ");
         mod_prop_text.push_str(monitor_icon);
-        mod_prop_text.push_str(", NyaZygisk ");
+        mod_prop_text.push_str(", KoZygisk ");
         mod_prop_text.push_str(abi_pretty);
         mod_prop_text.push_str(": ");
         mod_prop_text.push_str(abi_icon);
@@ -337,11 +337,11 @@ mod tests {
 
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\n\
-             name=NyaZygisk\n\
+            "id=kozygisk\n\
+             name=KoZygisk\n\
              version=v2.7\n\
              versionCode=437\n\
-             description=[Monitor: NO, NyaZygisk 64-bit: NO] Zygote injection with ptrace.\n\
+             description=[Monitor: NO, KoZygisk 64-bit: NO] Zygote injection with ptrace.\n\
              updateJson=https://example.com/u.json\n",
         )
         .unwrap();
@@ -364,7 +364,7 @@ mod tests {
 
         let runtime = fs::read_to_string(work.join("module.prop")).unwrap();
         assert!(runtime.contains(
-            "description=[Monitor: OK, NyaZygisk 64-bit: OK] Zygote injection with ptrace.\n"
+            "description=[Monitor: OK, KoZygisk 64-bit: OK] Zygote injection with ptrace.\n"
         ));
         assert!(runtime.contains("monitor_status=agent\n"));
         assert!(runtime.contains("zygote_64_status=injected\n"));
@@ -373,7 +373,7 @@ mod tests {
         // Simulate external installer writing versionCode=500 -> installed module.prop must not be overwritten.
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\nversionCode=500\ndescription=Freshly upgraded\n",
+            "id=kozygisk\nversionCode=500\ndescription=Freshly upgraded\n",
         )
         .unwrap();
         tracker.update(
@@ -401,11 +401,11 @@ mod tests {
         fs::create_dir_all(&work).unwrap();
         fs::create_dir_all(&moddir).unwrap();
 
-        let orig_content = "id=zygisksu\nversion=v2.7.2\nversionCode=490\ndescription=Clean original description.\n";
+        let orig_content = "id=kozygisk\nversion=v2.7.2\nversionCode=490\ndescription=Clean original description.\n";
         fs::write(moddir.join("module.prop.orig"), orig_content).unwrap();
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\nversion=v2.7.2\nversionCode=490\ndescription=[Monitor: NO] Corrupted\n",
+            "id=kozygisk\nversion=v2.7.2\nversionCode=490\ndescription=[Monitor: NO] Corrupted\n",
         )
         .unwrap();
 
@@ -426,7 +426,7 @@ mod tests {
         );
 
         let installed = fs::read_to_string(moddir.join("module.prop")).unwrap();
-        assert!(installed.contains("description=[Monitor: OK, NyaZygisk 64-bit: OK] Clean original description.\n"));
+        assert!(installed.contains("description=[Monitor: OK, KoZygisk 64-bit: OK] Clean original description.\n"));
         // module.prop.orig must never be modified.
         assert_eq!(
             fs::read_to_string(moddir.join("module.prop.orig")).unwrap(),
@@ -436,7 +436,7 @@ mod tests {
         // If module.prop has a newer versionCode than module.prop.orig, prefer module.prop.
         fs::write(
             moddir.join("module.prop"),
-            "id=zygisksu\nversion=v2.7.3\nversionCode=500\ndescription=Newer version desc.\n",
+            "id=kozygisk\nversion=v2.7.3\nversionCode=500\ndescription=Newer version desc.\n",
         )
         .unwrap();
         let mut tracker2 = StatusTracker::load(&work, &moddir, true).unwrap();

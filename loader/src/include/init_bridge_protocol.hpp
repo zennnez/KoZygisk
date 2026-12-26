@@ -19,7 +19,7 @@ constexpr size_t kAbstractSocketNameLen = 33;  // '\0' + 32 lowercase hex digits
 constexpr size_t kSocketNameCap = 40;
 
 // 64-bit domain-separated FNV-1a: hashes domain || '\0' || workdir || '\0' || salt.
-// Must match utils::fnv1a64_domain in zygiskd/src/utils.rs bit-for-bit.
+// Must match utils::fnv1a64_domain in kozygiskd/src/utils.rs bit-for-bit.
 constexpr uint64_t fnv1a64_domain(std::string_view domain, std::string_view workdir,
                                   std::string_view salt) noexcept {
     uint64_t hash = 14695981039346656037ULL;

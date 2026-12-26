@@ -19,7 +19,7 @@ if [ "$BOOTMODE" ] && [ "$APATCH" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing NyaZygisk"
+    ui_print "! Please uninstall Magisk before installing KoZygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
@@ -45,7 +45,7 @@ elif [ "$BOOTMODE" ] && [ "$KSU" ]; then
   if [ "$(which magisk)" ]; then
     ui_print "*********************************************************"
     ui_print "! Multiple root implementation is NOT supported!"
-    ui_print "! Please uninstall Magisk before installing NyaZygisk"
+    ui_print "! Please uninstall Magisk before installing KoZygisk"
     abort    "*********************************************************"
   fi
 elif [ "$BOOTMODE" ] && [ "$MAGISK_VER_CODE" ]; then
@@ -64,7 +64,7 @@ else
 fi
 
 VERSION=$(grep_prop version "${TMPDIR}/module.prop")
-ui_print "- Installing NyaZygisk $VERSION"
+ui_print "- Installing KoZygisk $VERSION"
 
 # check android
 if ! [ "$API" -ge 25 ] 2>/dev/null; then
@@ -144,7 +144,7 @@ if [ -f "$WORK_DIR/spoof.prop" ]; then
   chown root:root "$WORK_DIR/spoof.prop"
 fi
 
-# Remove runtime directories left by older NyaZygisk versions.
+# Remove runtime directories left by older KoZygisk versions.
 if [ -f "$MODPATH/cleanup.sh" ]; then
   sh "$MODPATH/cleanup.sh"
 fi
@@ -155,36 +155,36 @@ mkdir "$MODPATH/lib64"
 
 if [ "$ARCH" = "x64" ]; then
   ui_print "- Extracting x64 libraries"
-  extract "$ZIPFILE" 'bin/x86_64/zygiskd' "$MODPATH/bin" true
-  mv "$MODPATH/bin/zygiskd" "$MODPATH/bin/zygiskd64"
-  extract "$ZIPFILE" 'lib/x86_64/libzygisk.so' "$MODPATH/lib64" true
+  extract "$ZIPFILE" 'bin/x86_64/kozygiskd' "$MODPATH/bin" true
+  mv "$MODPATH/bin/kozygiskd" "$MODPATH/bin/kozygiskd64"
+  extract "$ZIPFILE" 'lib/x86_64/libkozygisk.so' "$MODPATH/lib64" true
   extract "$ZIPFILE" 'lib/x86_64/libsys_bridge.so' "$MODPATH/lib64" true
-  extract "$ZIPFILE" 'lib/x86_64/libzygisk_ptrace.so' "$MODPATH/bin" true
-  mv "$MODPATH/bin/libzygisk_ptrace.so" "$MODPATH/bin/zygisk-ptrace64"
+  extract "$ZIPFILE" 'lib/x86_64/libkozygisk_ptrace.so' "$MODPATH/bin" true
+  mv "$MODPATH/bin/libkozygisk_ptrace.so" "$MODPATH/bin/kozygisk-ptrace64"
 elif [ "$ARCH" = "arm" ]; then
   ui_print "- Extracting arm libraries"
-  extract "$ZIPFILE" 'bin/armeabi-v7a/zygiskd' "$MODPATH/bin" true
-  mv "$MODPATH/bin/zygiskd" "$MODPATH/bin/zygiskd32"
-  extract "$ZIPFILE" 'lib/armeabi-v7a/libzygisk.so' "$MODPATH/lib" true
+  extract "$ZIPFILE" 'bin/armeabi-v7a/kozygiskd' "$MODPATH/bin" true
+  mv "$MODPATH/bin/kozygiskd" "$MODPATH/bin/kozygiskd32"
+  extract "$ZIPFILE" 'lib/armeabi-v7a/libkozygisk.so' "$MODPATH/lib" true
   extract "$ZIPFILE" 'lib/armeabi-v7a/libsys_bridge.so' "$MODPATH/lib" true
-  extract "$ZIPFILE" 'lib/armeabi-v7a/libzygisk_ptrace.so' "$MODPATH/bin" true
-  mv "$MODPATH/bin/libzygisk_ptrace.so" "$MODPATH/bin/zygisk-ptrace32"
+  extract "$ZIPFILE" 'lib/armeabi-v7a/libkozygisk_ptrace.so' "$MODPATH/bin" true
+  mv "$MODPATH/bin/libkozygisk_ptrace.so" "$MODPATH/bin/kozygisk-ptrace32"
 elif [ "$ARCH" = "arm64" ]; then
   ui_print "- Extracting arm64 libraries"
-  extract "$ZIPFILE" 'bin/arm64-v8a/zygiskd' "$MODPATH/bin" true
-  mv "$MODPATH/bin/zygiskd" "$MODPATH/bin/zygiskd64"
-  extract "$ZIPFILE" 'lib/arm64-v8a/libzygisk.so' "$MODPATH/lib64" true
+  extract "$ZIPFILE" 'bin/arm64-v8a/kozygiskd' "$MODPATH/bin" true
+  mv "$MODPATH/bin/kozygiskd" "$MODPATH/bin/kozygiskd64"
+  extract "$ZIPFILE" 'lib/arm64-v8a/libkozygisk.so' "$MODPATH/lib64" true
   extract "$ZIPFILE" 'lib/arm64-v8a/libsys_bridge.so' "$MODPATH/lib64" true
-  extract "$ZIPFILE" 'lib/arm64-v8a/libzygisk_ptrace.so' "$MODPATH/bin" true
-  mv "$MODPATH/bin/libzygisk_ptrace.so" "$MODPATH/bin/zygisk-ptrace64"
+  extract "$ZIPFILE" 'lib/arm64-v8a/libkozygisk_ptrace.so' "$MODPATH/bin" true
+  mv "$MODPATH/bin/libkozygisk_ptrace.so" "$MODPATH/bin/kozygisk-ptrace64"
 elif [ "$ARCH" = "riscv64" ]; then
   ui_print "- Extracting riscv64 libraries"
-  extract "$ZIPFILE" 'bin/riscv64/zygiskd' "$MODPATH/bin" true
-  mv "$MODPATH/bin/zygiskd" "$MODPATH/bin/zygiskd64"
-  extract "$ZIPFILE" 'lib/riscv64/libzygisk.so' "$MODPATH/lib64" true
+  extract "$ZIPFILE" 'bin/riscv64/kozygiskd' "$MODPATH/bin" true
+  mv "$MODPATH/bin/kozygiskd" "$MODPATH/bin/kozygiskd64"
+  extract "$ZIPFILE" 'lib/riscv64/libkozygisk.so' "$MODPATH/lib64" true
   extract "$ZIPFILE" 'lib/riscv64/libsys_bridge.so' "$MODPATH/lib64" true
-  extract "$ZIPFILE" 'lib/riscv64/libzygisk_ptrace.so' "$MODPATH/bin" true
-  mv "$MODPATH/bin/libzygisk_ptrace.so" "$MODPATH/bin/zygisk-ptrace64"
+  extract "$ZIPFILE" 'lib/riscv64/libkozygisk_ptrace.so' "$MODPATH/bin" true
+  mv "$MODPATH/bin/libkozygisk_ptrace.so" "$MODPATH/bin/kozygisk-ptrace64"
 fi
 
 ui_print "- Setting permissions"
@@ -220,9 +220,9 @@ if [ "$HUAWEI_MAPLE_ENABLED" = "1" ]; then
 fi
 
 # Only hot-install on a temp-root (KSU_LATE_LOAD=1) fresh install where no previous
-# NyaZygisk session is running and no system.prop needs a boot stage. Any in-place
+# KoZygisk session is running and no system.prop needs a boot stage. Any in-place
 # upgrade or persistent-root install requires a reboot so a fresh zygote maps the new
-# libzygisk.so cleanly alongside the new monitor and daemon.
+# libkozygisk.so cleanly alongside the new monitor and daemon.
 if [ "$KSU" ] && [ "$KSU_LATE_LOAD" = "1" ] && [ ! -d "/data/adb/modules/$MODID" ] && [ ! -f "$MODPATH/system.prop" ]; then
   ui_print "- Temp-root fresh install: applying without a reboot"
   export MODULE_HOT_INSTALL_REQUEST=true
