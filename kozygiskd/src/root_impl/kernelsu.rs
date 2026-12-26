@@ -225,7 +225,7 @@ pub enum Version {
 /// Detects if KernelSU is active and its version, determining the correct communication method.
 /// This function implements the "ioctl-first, prctl-fallback" strategy and caches the result.
 fn ksud_exists() -> bool {
-    ksud_exists() || Path::new("/data/adb/.ko").exists()
+    Path::new("/data/adb/ksud").exists() || Path::new("/data/adb/.ko").exists()
 }
 
 pub fn detect_version() -> Option<Version> {
