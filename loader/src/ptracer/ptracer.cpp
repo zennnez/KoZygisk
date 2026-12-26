@@ -1174,8 +1174,19 @@ static bool trace_with_seize(int pid, TraceMode mode, int *seize_errno, bool *ho
                 BAIL_AND_DETACH
             }
             const long ret = static_cast<long>(stopped.REG_RET);
-            if (!is_poll_syscall(stopped.REG_SYSNR) ||
-                (ret != -EINTR && ret != -512 && ret != -513 && ret != -514 && ret != -516)) {
+            bool poll_restart =
+                ret == -EINTR || ret == -512 || ret == -513 || ret == -514 || ret == -516;
+#if defined(__aarch64__)
+            // ARM64 PTRACE_INTERRUPT rewinds pc to `svc #0` and restores x0=orig_x0 before stop.
+            if (!poll_restart && is_poll_syscall(stopped.REG_SYSNR)) {
+                uint32_t insn = 0;
+                if (read_proc(pid, stopped.REG_IP, &insn, sizeof(insn)) == sizeof(insn) &&
+                    insn == 0xd4000001u) {
+                    poll_restart = true;
+                }
+            }
+#endif
+            if (!is_poll_syscall(stopped.REG_SYSNR) || !poll_restart) {
                 LOGW("recovery target %d left its interruptible poll; skipping injection", pid);
                 if (ptrace(PTRACE_DETACH, pid, 0, 0) == 0 && deferred) *deferred = true;
                 return false;
