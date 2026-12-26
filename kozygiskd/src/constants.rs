@@ -53,9 +53,12 @@ pub const MAX_LOG_LEVEL: LevelFilter = LevelFilter::Info;
 /// or hot install invalidates by renaming the live module directory away.
 pub const PATH_MODULES_DIR: &str = "/data/adb/modules";
 
-/// Active module directory: prefers KoSU's `/data/adb/pmods`, falling back to `/data/adb/modules`.
+/// Active module directory: uses KoSU's `/data/adb/pmods` when private paths are enabled,
+/// falling back to `/data/adb/modules`.
 pub fn modules_dir() -> &'static str {
-    if std::path::Path::new("/data/adb/pmods").is_dir() {
+    if std::path::Path::new("/data/adb/.ko_private_paths").exists()
+        && std::path::Path::new("/data/adb/pmods").is_dir()
+    {
         "/data/adb/pmods"
     } else {
         PATH_MODULES_DIR
