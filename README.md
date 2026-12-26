@@ -4,10 +4,10 @@
 
 **Open-source Zygisk implementation for APatch, KernelSU, and Magisk**
 
-[![Release](https://img.shields.io/github/v/release/HSSkyBoy/KoZygisk?label=Release&logo=github)](https://github.com/zennnez/KoZygisk/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/HSSkyBoy/KoZygisk/total?label=Downloads)](https://github.com/zennnez/KoZygisk/releases)
-[![License](https://img.shields.io/github/license/HSSkyBoy/KoZygisk?logo=gnu)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-%40KoZygisk-blue?logo=telegram)](https://t.me/kozygisk)
+[![Release](https://img.shields.io/github/v/release/zennnez/KoZygisk?label=Release&logo=github)](https://github.com/zennnez/KoZygisk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/zennnez/KoZygisk/total?label=Downloads)](https://github.com/zennnez/KoZygisk/releases)
+[![License](https://img.shields.io/github/license/zennnez/KoZygisk?logo=gnu)](LICENSE)
+[![Telegram](https://img.shields.io/badge/Follow-Telegram-blue?logo=telegram)](https://t.me/kokernel)
 
 [Features](#features) · [How it works](#how-it-works) · [Compatibility](#compatibility) · [Installation](#installation) · [Usage](#usage) · [Configuration](#configuration-reference) · [FAQ](#faq) · [Building](#building)
 
@@ -17,7 +17,7 @@ English | [简体中文](README_zh-CN.md)
 
 ---
 
-KoZygisk is an open-source Zygisk implementation for APatch, KernelSU, and Magisk, forked from [JingMatrix/NeoZygisk](https://github.com/JingMatrix/NeoZygisk) and maintained independently. A single GPL-3.0 module provides the classic Zygisk, Zygisk Next, and HyperOS Runtime interfaces, so existing modules run without stacking several loaders.
+KoZygisk is an open-source Zygisk implementation for APatch, KernelSU / KoSU, and Magisk, forked from [JingMatrix/NeoZygisk](https://github.com/JingMatrix/NeoZygisk) and maintained independently. It runs both as a standalone module and as [KoSU](https://github.com/zennnez/KoSU)'s built-in Zygisk engine (`ksud kozygisk`). A single GPL-3.0 module provides the classic Zygisk, Zygisk Next, and HyperOS Runtime interfaces, so existing modules run without stacking several loaders.
 
 The project's other focus is leaving fewer traces behind. By default it does not keep `init` under trace, it hides mounts without unmounting inside Zygote, and it cleans up after modules unload. Most of this happens automatically, with nothing to configure after installation.
 
@@ -131,7 +131,7 @@ See the [Architecture & Implementation Comparison](https://nkbe.top/posts/zygisk
 | Architectures | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `riscv64`, with 16 KB pages and ARM64 BTI/PAC |
 | Kernel | Linux 3.4 to 6.12 (legacy paths for `< 3.17` without `memfd_create` and `< 5.3` without `pidfd_open`) |
 | APatch | 10762 or newer |
-| KernelSU | Kernel 10940 or newer and `ksud` 11425 or newer, including LKM late-load and emulated soft reboot |
+| KernelSU | Kernel 10940 or newer and `ksud` 11425 or newer, including LKM late-load, emulated soft reboot, and KoSU built-in mode (`ksud kozygisk`) with Private Paths support (`/data/adb/.ko_private_paths`) |
 | Magisk | 26402 or newer, with built-in Zygisk disabled |
 | OEM runtime | Xiaomi HyperOS `hyos_spawner` |
 
@@ -165,7 +165,7 @@ To uninstall, remove the module in your root manager. The uninstall script delet
 
 | Root manager | Recommendation |
 | :--- | :--- |
-| KernelSU / SukiSU | Turn off "Umount modules by default" and pick apps with WebUI **Exclusion** |
+| KernelSU / KoSU / SukiSU | Turn off "Umount modules by default" (or use KoSU's built-in KoZygisk) and pick apps with WebUI **Exclusion** |
 | APatch / FolkPatch | Use WebUI **Exclusion**, or the manager's per-app "Umount modules" switch |
 | Magisk | Use "Configure DenyList" or the WebUI; keep "Enforce DenyList" off |
 
@@ -187,7 +187,7 @@ Exclusion also covers apps sharing a UID and isolated services. System apps, and
 
 ### Opening the WebUI
 
-KernelSU, SukiSU, APatch, and FolkPatch open it from the manager. The Magisk app has no module WebUI, so use WebUI X or MMRL. See the [WebUI Guide](https://nkbe.top/posts/kozygisk-webui-guide/) for each tab.
+KernelSU, KoSU, SukiSU, APatch, and FolkPatch open it from the manager. The Magisk app has no module WebUI, so use WebUI X or MMRL.
 
 ## Configuration reference
 
@@ -271,7 +271,7 @@ See the [CI workflow](.github/workflows/ci.yml) for the required JDK, Android SD
 
 ## Community
 
-- Telegram channel: [@KoZygisk](https://t.me/kozygisk)
+- Telegram channel: [Knockout kernel support](https://t.me/kokernel)
 - Bug reports: [GitHub Issues](https://github.com/zennnez/KoZygisk/issues)
 
 ## Credits

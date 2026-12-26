@@ -4,10 +4,10 @@
 
 **面向 APatch、KernelSU 与 Magisk 的开源 Zygisk 实现**
 
-[![Release](https://img.shields.io/github/v/release/HSSkyBoy/KoZygisk?label=Release&logo=github)](https://github.com/zennnez/KoZygisk/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/HSSkyBoy/KoZygisk/total?label=Downloads)](https://github.com/zennnez/KoZygisk/releases)
-[![License](https://img.shields.io/github/license/HSSkyBoy/KoZygisk?logo=gnu)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-%40KoZygisk-blue?logo=telegram)](https://t.me/kozygisk)
+[![Release](https://img.shields.io/github/v/release/zennnez/KoZygisk?label=Release&logo=github)](https://github.com/zennnez/KoZygisk/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/zennnez/KoZygisk/total?label=Downloads)](https://github.com/zennnez/KoZygisk/releases)
+[![License](https://img.shields.io/github/license/zennnez/KoZygisk?logo=gnu)](LICENSE)
+[![Telegram](https://img.shields.io/badge/Follow-Telegram-blue?logo=telegram)](https://t.me/kokernel)
 
 [特性](#特性) · [工作原理](#工作原理) · [兼容性](#兼容性) · [安装](#安装) · [使用指南](#使用指南) · [配置参考](#配置参考) · [常见问题](#常见问题) · [构建](#构建)
 
@@ -187,7 +187,7 @@ KernelSU 与 SukiSU 的全局默认卸载会把所有非 Root 应用都标记为
 
 ### 打开 WebUI
 
-KernelSU、SukiSU、APatch 与 FolkPatch 可以直接从管理器打开。Magisk 管理器没有模块 WebUI，请借助 WebUI X 或 MMRL。各分页的操作说明见 [WebUI 使用说明](https://nkbe.top/posts/kozygisk-webui-guide/)。
+KernelSU、KoSU、SukiSU、APatch 与 FolkPatch 可以直接从管理器打开。Magisk 管理器没有模块 WebUI，请借助 WebUI X 或 MMRL。
 
 ## 配置参考
 
@@ -271,7 +271,7 @@ cd KoZygisk
 
 ## 社区
 
-- Telegram 频道：[@KoZygisk](https://t.me/kozygisk)
+- Telegram 频道：[Knockout kernel support](https://t.me/kokernel)
 - 问题反馈：[GitHub Issues](https://github.com/zennnez/KoZygisk/issues)
 
 ## 致谢
