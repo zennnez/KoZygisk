@@ -298,7 +298,7 @@ pub fn denylist_user_apps_only() -> bool {
             reload_unconditional(state);
         }
     } else {
-        reload_if_mtime_changed(state);
+        reload_if_stamp_changed(state);
     }
     state.denylist_user_apps_only
 }
@@ -316,7 +316,7 @@ pub fn is_lsposed_allowed(uid: u32) -> bool {
             reload_unconditional(state);
         }
     } else {
-        reload_if_mtime_changed(state);
+        reload_if_stamp_changed(state);
     }
     state.lsposed_bypass && state.lsposed_app_ids.contains(&app_id)
 }
